@@ -1221,6 +1221,8 @@ function samaraClassifyFeedbackNature({rating,category,subject,message}){
         reply_requested:wantsReply
       });
 
+      // 04-12-2026: the visitor's permission to show this feedback on the website (first name only)
+      if(fd.get('publish_consent')&&result?.id&&publicSupabase){try{await publicSupabase.rpc('feedback_public_publish_consent',{p_id:result.id,p_reference:result.feedback_reference||'',p_ok:true})}catch(_){}}
       form.reset();
       status.className='form-status success';
       status.innerHTML=`Thank you. Your feedback has been submitted successfully. <strong>Reference: ${result.feedback_reference}</strong>${wantsReply?' Samara will respond manually through the mobile/WhatsApp number provided.':''}`;

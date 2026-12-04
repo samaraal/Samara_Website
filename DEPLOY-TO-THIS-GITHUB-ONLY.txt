@@ -1,15 +1,8 @@
-Samara Website v2.6.7 (samaraassistedliving.com) — SEO update — upload ONLY to GitHub repo: Samara_Website
+Samara Website v2.6.8 (samaraassistedliving.com) — Reviews — upload ONLY to GitHub repo: Samara_Website
 
-What changed:
- - Home page: Google description shortened to fit search results (now ends "Call 99767 35577 to book a visit");
-   same text used for Facebook/WhatsApp/X share previews.
- - Home page main heading now "Professional Post-Hospital & Step-Down Care in Chennai".
- - Home page: second "Family Portal" heading renamed "Family Portal for Transparent Care" (no duplicate headings).
- - Home page: two inauguration photos had identical descriptions; the second one is now distinct.
- - Footer of every page: Samara's full address, call number (99767 35577) and WhatsApp (73959 61616),
-   above the copyright line. AppGeo developer credit unchanged.
- - Footer version on all pages: Public Website v2.6.7.
-
-Upload these 13 files to the root of the repo (replace existing):
-   about, careers, contact, disclaimer, enquiry, faq, feedback, gallery, index, packages, privacy, rooms, services (.html)
-No CSS, JS or Supabase change.
+What changed (04-12-2026, with ERP 2.22.96 / SQL 511):
+ - Home page: new "What Families Say" section — Google rating (★ 5.0 · 49 Google reviews), Write a review / See all on
+   Google buttons and the 6 latest reviews approved in the ERP (Feedback & Reviews → "Show on website").
+ - New page reviews.html with all approved reviews; "Reviews" added to the menu and footer of every page; sitemap updated.
+ - Feedback form: new tick box "Samara may show my feedback on its website (first name only)".
+ - New file js/samara-reviews.js (reads approved reviews live from the ERP — no website update needed when a review is approved).
