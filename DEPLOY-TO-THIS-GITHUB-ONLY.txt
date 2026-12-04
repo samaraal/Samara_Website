@@ -8,3 +8,4 @@ What changed (04-12-2026, with ERP 2.22.96 / SQL 511):
  - New file js/samara-reviews.js (reads approved reviews live from the ERP — no website update needed when a review is approved).
 
  v2.6.9: Reviews page heading "What Families Say About Samara"; "Read all reviews" opens this site's own Reviews page.
+ v2.6.10: Reviews page heading bold pink, the line under it larger.
