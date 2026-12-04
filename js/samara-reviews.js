@@ -72,7 +72,7 @@
       '<a class="sr-btn sr-primary" href="' + esc(d.write_review_url) + '" target="_blank" rel="noopener">★ Write a review</a>' +
       '<a class="sr-btn" href="' + esc(d.maps_url) + '" target="_blank" rel="noopener">See all on Google ↗</a></div></div>' : '';
     var more = mode !== 'page' && items.length > limit
-      ? '<div class="sr-foot"><a class="sr-btn" href="' + (/samaraassistedliving\.com$/.test(location.hostname) || location.hostname === '' ? './reviews.html' : REVIEWS_PAGE) + '">Read all ' + items.length + ' reviews</a></div>' : '';
+      ? '<div class="sr-foot"><a class="sr-btn" href="' + './reviews.html' + '">Read all ' + items.length + ' reviews</a></div>' : '';
     el.innerHTML = '<div class="sr-wrap">' + summary + (items.length ? '<div class="sr-grid">' + items.slice(0, limit).map(card).join('') + '</div>' : '') + more +
       '<p class="sr-note">Reviews shared by families and visitors on Google and with Samara. Names are shortened for privacy.</p></div>';
     el.querySelectorAll('.sr-more').forEach(function (b) {
