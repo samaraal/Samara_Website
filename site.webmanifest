@@ -1,7 +1,7 @@
 {
   "name": "Samara Assisted Living",
   "short_name": "Samara",
-  "description": "Samara Assisted Living provides compassionate elderly care, post-hospital recovery support, nursing assistance, medication management, physiotherapy and family updates.",
+  "description": "Samara Assisted Living, a Centre for Nursing Excellence, provides post-discharge, post-surgery and step-down care for all age groups, elder care, 24x7 nursing, medication management, physiotherapy and family updates.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
