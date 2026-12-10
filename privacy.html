@@ -74,7 +74,11 @@
 <div><b>Legal</b><a href="./privacy.html">Privacy Policy</a><a href="./terms.html">Terms &amp; Conditions</a><a href="./refund-cancellation.html">Refund &amp; Cancellation</a><a href="./disclaimer.html">Medical Disclaimer</a></div>
 </div>
 <div class="container developer-credit footer-nap"><style>
-footer .footer-nap{display:flex!important;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:18px 40px;text-align:left!important;padding:18px 22px 22px!important}
+footer .footer-nap{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:18px 40px;text-align:left!important;padding:18px 0 22px!important}
+footer .footer-nap .nap-info{display:flex;flex-direction:column;gap:8px;line-height:1.5}
+footer .footer-nap .nap-info small{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#9c0040}
+footer .footer-nap .nap-contact{justify-self:end;width:100%;max-width:300px}
+@media(min-width:601px){footer.footer{padding-bottom:130px!important}}
 footer .footer-nap .nap-addr{display:flex;flex-direction:column;line-height:1.65;font-style:normal;min-width:240px}
 footer .footer-nap .nap-addr b{font-size:16px;color:#9c0040!important;margin-bottom:2px}
 footer .footer-nap .nap-map{margin-top:6px;font-weight:700}
@@ -86,9 +90,11 @@ footer .footer-nap .nap-ico{flex:0 0 36px;height:36px;border-radius:50%;display:
 footer .footer-nap .nap-btn.wa .nap-ico{background:#25d366}
 footer .footer-nap .nap-ico svg{width:18px!important;height:18px!important;max-width:18px!important;display:block}
 footer .footer-nap .nap-btn>span:last-child{display:block}
-@media(max-width:600px){footer .footer-nap{flex-direction:column}footer .footer-nap .nap-contact{width:100%}}
+@media(max-width:900px){footer .footer-nap{grid-template-columns:1fr 1fr}footer .footer-nap .nap-contact{grid-column:1 / -1;justify-self:stretch;max-width:none}}
+@media(max-width:600px){footer .footer-nap{grid-template-columns:1fr;padding:18px 22px 22px!important}}
 </style>
-<address class="nap-addr"><b>Samara Assisted Living</b><span>RBK VILLA, No. 23-A,</span><span>Reddipalayam Road,</span><span>Jeswant Nagar Phase 1,</span><span>Mogappair West,</span><span>Chennai, Tamil Nadu – 600 037.</span><a class="nap-map" href="https://maps.app.goo.gl/NwdW9T6WFnosJg8V7" target="_blank" rel="noopener">📍 Get directions</a></address>
+<address class="nap-addr"><b>Samara Assisted Living</b><span>RBK VILLA, No. 23-A</span><span>Reddipalayam Road</span><span>Jeswant Nagar Phase 1</span><span>Mogappair West</span><span>Chennai, Tamil Nadu – 600 037</span><a class="nap-map" href="https://maps.app.goo.gl/NwdW9T6WFnosJg8V7" target="_blank" rel="noopener">📍 Get directions</a></address>
+<div class="nap-info"><span><small>Email</small><a href="mailto:care@samaraassistedliving.com">care@samaraassistedliving.com</a></span><span><small>Visiting hours</small>10 AM – 5 PM, every day</span><span><small>Nursing care</small>24×7, every day</span></div>
 <div class="nap-contact"><a class="nap-btn" href="tel:+919976735577"><span class="nap-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></span><span><small>Call</small><b>+91 99767 35577</b></span></a><a class="nap-btn wa" href="https://api.whatsapp.com/send?phone=917395961616" target="_blank" rel="noopener"><span class="nap-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.7-.6-3-1.3-4.9-4.3-5-4.5-.2-.2-1.2-1.6-1.2-3s.8-2.2 1-2.5c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.3z"/></svg></span><span><small>WhatsApp</small><b>+91 73959 61616</b></span></a></div>
 </div>
 <div class="container footer-bottom"><span>© <span data-year=""></span> Samara Health Care LLP. All rights reserved.</span><span>Public Website v2.6.7</span></div>
