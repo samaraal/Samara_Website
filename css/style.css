@@ -1807,3 +1807,8 @@ html[lang="ta"] .benefit-card p{line-height:1.8}
 .benefits-panel-heading h3,.benefit-card h4,.benefit-card p{overflow-wrap:anywhere}
 .benefit-card>div{min-width:0}
 html[lang="ta"] .benefits-panel-heading h3{font-size:clamp(1.05rem,2vw,1.4rem);line-height:1.6}
+
+/* v2.6.15 (10-12-2026): keep the header (logo + menu) floating at the top while scrolling, like samarahealth.in.
+   overflow-x:hidden on html/body turned them into scroll boxes, which stopped position:sticky; clip hides sideways
+   overflow the same way without breaking sticky. */
+html,body{overflow-x:clip !important;overflow-y:visible !important}
