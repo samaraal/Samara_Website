@@ -49,6 +49,7 @@
   // ---- Fire a conversion ----
   var lastFired = {};
   function track(kind, detail) {
+    if (window.SAMARA_INTERNAL) return; // 11-12-2026: Samara staff / Guest families are not counted (js/samara-internal.js)
     var now = Date.now();
     if (lastFired[kind] && now - lastFired[kind] < 1500) return; // ignore double taps
     lastFired[kind] = now;

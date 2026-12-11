@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Samara</title></head>
+<body>
+<!-- Used by samarahealth.in (hidden): tells it whether this phone / computer has opened the Samara ERP or Family Portal,
+     so Samara staff and Guest families are not counted in Google Analytics. No Google tag on this page. -->
+<script>
+(function () {
+  var i = /(?:^|;\s*)samara_internal=1/.test(document.cookie || '');
+  try { if (!i && window.localStorage.getItem('samara_internal') === '1') i = true; } catch (e) {}
+  try { window.parent.postMessage({ samaraInternal: i }, '*'); } catch (e) {}
+})();
+</script>
+</body></html>

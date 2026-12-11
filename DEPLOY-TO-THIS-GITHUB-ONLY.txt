@@ -1,14 +1,8 @@
-Samara Website v2.6.11 (samaraassistedliving.com) — Google Analytics — upload ONLY to GitHub repo: Samara_Website
+Samara Website v2.6.12 (samaraassistedliving.com) — upload ONLY to GitHub repo: Samara_Website
 
-What changed (10-12-2026):
- - Every page now also sends data to the Samara Health Care Google Analytics property
-   (G-7Z6DBS690K, stream "Samara Assisted Living Website", account samarahealthcare2026@gmail.com).
- - The existing tag G-GGV9DS3ZZH is kept on every page (both IDs active).
- - Home page, Terms, Privacy Policy and Refund & Cancellation pages did not have any Google tag before — added now.
- - No visible change to the pages.
-
-Upload these 18 files to the root of the repo (replace existing):
- 404 about careers contact disclaimer enquiry faq feedback gallery index packages
- privacy-policy privacy refund-cancellation reviews rooms services terms  (.html)
- plus this DEPLOY-TO-THIS-GITHUB-ONLY.txt
-Refresh once (Ctrl+F5) after uploading.
+What changed (11-12-2026):
+ - Samara staff and Guest families are no longer counted in Google Analytics / Google Ads: phones and computers that
+   opened the ERP or the Family Portal (cookie samara_internal=1), or opened the website once with ?samara_internal=1.
+   New js/samara-internal.js, loaded before the Google tag on every page.
+ - New internal-check.html (hidden; used by samarahealth.in to ask the same question).
+ - js/samara-ads-tracking.js: Call / WhatsApp / form conversions not sent from Samara's own devices.

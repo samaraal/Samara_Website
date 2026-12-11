@@ -2,6 +2,7 @@
 
 <html lang="en">
 <head>
+<script src="js/samara-internal.js?v=2.6.12"></script>
 <!-- Google tag (gtag.js) -->
 <script async="" src="https://www.googletagmanager.com/gtag/js?id=G-GGV9DS3ZZH"></script>
 <script>
@@ -109,7 +110,7 @@ footer .footer-nap .nap-btn>span:last-child{display:block}
 <div aria-hidden="true" class="gallery-lightbox"><button aria-label="Close gallery" class="gallery-lightbox-close" type="button">×</button><button aria-label="Previous photograph" class="gallery-lightbox-nav prev" type="button">‹</button><img alt="Samara Assisted Living photograph"/><button aria-label="Next photograph" class="gallery-lightbox-nav next" type="button">›</button><div class="gallery-lightbox-count"></div></div><script>
 (()=>{const items=[...document.querySelectorAll('.full-gallery-item')],lb=document.querySelector('.gallery-lightbox');if(!items.length||!lb)return;const img=lb.querySelector('img'),count=lb.querySelector('.gallery-lightbox-count');let i=0;const show=n=>{i=(n+items.length)%items.length;img.src=items[i].href;count.textContent=`${i+1} / ${items.length}`;lb.classList.add('is-open');lb.setAttribute('aria-hidden','false');document.body.style.overflow='hidden'};items.forEach((a,j)=>a.onclick=e=>{e.preventDefault();show(j)});const close=()=>{lb.classList.remove('is-open');lb.setAttribute('aria-hidden','true');document.body.style.overflow=''};lb.querySelector('.close, .gallery-lightbox-close')?.addEventListener('click',close);lb.querySelector('.prev').onclick=()=>show(i-1);lb.querySelector('.next').onclick=()=>show(i+1);lb.onclick=e=>{if(e.target===lb)close()};document.addEventListener('keydown',e=>{if(!lb.classList.contains('is-open'))return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')show(i-1);if(e.key==='ArrowRight')show(i+1)});})();
 </script><script src="./js/samara-ai-config.js?v=v2.6.0-ai"></script><script src="./js/samara-speech.js?v=v2.6.0-ai"></script><script src="./js/samara-ai.js?v=20261210-nursing-excellence"></script>
-<script src="./js/samara-ads-tracking.js?v=v2.6.5"></script>
+<script src="./js/samara-ads-tracking.js?v=v2.6.12"></script>
 <script src="./js/samara-contact-bar.js?v=v2.6.6"></script>
 </body>
 </html>
