@@ -1,8 +1,18 @@
-Samara Website v2.6.12 (samaraassistedliving.com) — upload ONLY to GitHub repo: Samara_Website
+Samara Website v2.6.13 (samaraassistedliving.com) — upload ONLY to GitHub repo: Samara_Website
 
-What changed (11-12-2026):
- - Samara staff and Guest families are no longer counted in Google Analytics / Google Ads: phones and computers that
-   opened the ERP or the Family Portal (cookie samara_internal=1), or opened the website once with ?samara_internal=1.
-   New js/samara-internal.js, loaded before the Google tag on every page.
- - New internal-check.html (hidden; used by samarahealth.in to ask the same question).
- - js/samara-ads-tracking.js: Call / WhatsApp / form conversions not sent from Samara's own devices.
+What changed (18-12-2026):
+ - Careers page: TWO ways to apply, chosen at the top of the application:
+   (1) "Quick apply with my CV" — the CV (PDF / Word .docx / photo) is read by the Supabase Edge Function
+       career-cv-autofill (Gemini, same GEMINI_API_KEY as the ERP); everything found is filled into the form,
+       then ONLY the missing details are asked, one question at a time (optional ones can be skipped), then
+       photo, ID proof and the declaration. The CV itself is attached as the Resume / CV document.
+   (2) "Fill the form myself" — the existing full application form, unchanged.
+   Both submit through the same form / same submit code, so HR gets the same application record.
+ - English / Tamil: both ways follow the website's English | தமிழ் switch (questions, buttons, messages, full-form
+   labels and dropdown text). Only what is SHOWN changes — all saved values stay in English, so Samara HR /
+   ERP Career Applications are unchanged. Names, addresses, institutions etc. must be typed in English letters
+   (Tamil letters are blocked with a message; a note is shown on the Tamil full form).
+ - New js/samara-career-cv.js; css/style.css (CV card styles at the end); careers.html (loads the script,
+   style.css?v=2.6.13).
+ - Edge Function source: supabase/functions/career-cv-autofill/index.ts (v1.0.1, already deployed on
+   18-12-2026, Verify JWT OFF).

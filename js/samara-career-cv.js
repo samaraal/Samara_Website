@@ -1,0 +1,860 @@
+/* Samara Website v2.6.13 (18-12-2026) — Careers: two ways to apply, in English or Tamil.
+   1. "Quick apply with my CV": the CV is read by the Supabase Edge Function career-cv-autofill (Gemini);
+      everything found is filled into the application form, then ONLY the missing details are asked,
+      one question at a time, then photo / ID proof and the declaration.
+   2. "Fill the form myself": the existing full application form.
+   Both submit through the same form and the same submit code in js/app.js (one application record).
+   Language: follows the website's English | தமிழ் switch (html lang, set by js/app.js). Only what is SHOWN
+   is translated — every stored value stays in English (option values are pinned), so Samara HR / ERP
+   records are unchanged. Names, addresses etc. must be typed in English letters (Tamil letters blocked). */
+(function () {
+  "use strict";
+  const form = document.querySelector("#career-form");
+  const section = document.querySelector("#career-application");
+  if (!form || !section) return;
+  const cfg = window.SAMARA_PUBLIC_CONFIG || {};
+  const ENDPOINT = (cfg.supabaseUrl || "https://askalabwtlrnoodinayq.supabase.co") + "/functions/v1/career-cv-autofill";
+  const FORM_LANGS = ["Tamil", "English", "Malayalam", "Telugu"];
+  const MAX_FILE = 10 * 1024 * 1024;
+  const TAMIL_LETTERS = /[\u0B80-\u0BFF]/;
+  const el = (name) => form.elements[name];
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const lang = () => (document.documentElement.lang || "").toLowerCase().startsWith("ta") ? "ta" : "en";
+
+  /* =====================================================================
+     1. Translations
+     ===================================================================== */
+  // Text of the existing full form (English as written in careers.html / js/app.js → Tamil). Display only.
+  const FORM_TA = {
+    "100% Online Recruitment": "100% ஆன்லைன் பணியமர்த்தல்",
+    "Samara Online Employment Application": "சமரா ஆன்லைன் வேலை விண்ணப்பம்",
+    "This application mirrors the Samara Employee Master so that, after selection, your verified information can be transferred directly into the employee record.": "இந்த விண்ணப்பம் சமரா ஊழியர் பதிவேட்டை (Employee Master) ஒத்தது. தேர்வான பிறகு, சரிபார்க்கப்பட்ட உங்கள் விவரங்கள் நேரடியாக ஊழியர் பதிவில் சேர்க்கப்படும்.",
+    "No offline or paper applications are accepted.": "நேரடியாகவோ காகிதத்திலோ தரும் விண்ணப்பங்கள் ஏற்றுக்கொள்ளப்படாது.",
+    "ONLINE APPLICATIONS ONLY": "ஆன்லைன் விண்ணப்பங்கள் மட்டுமே",
+    "Please complete this form yourself and upload the requested documents. Walk-in CVs, paper forms and offline applications are not processed.": "இந்தப் படிவத்தை நீங்களே நிரப்பி, கேட்கப்பட்ட ஆவணங்களைப் பதிவேற்றுங்கள். நேரில் கொண்டு வரும் CV-கள், காகிதப் படிவங்கள், ஆஃப்லைன் விண்ணப்பங்கள் பரிசீலிக்கப்படாது.",
+    "Identity & Contact Details": "அடையாளம் & தொடர்பு விவரங்கள்",
+    "These fields correspond directly with Samara Employee Master.": "இந்த விவரங்கள் நேரடியாக சமரா ஊழியர் பதிவேட்டில் சேரும்.",
+    "Title / Salutation": "முன்னொட்டு (Mr. / Ms. / Mrs.)",
+    "Gender": "பாலினம்",
+    "Applicant Name": "விண்ணப்பதாரர் பெயர்",
+    "Father / Mother / Guardian Name": "தந்தை / தாய் / பாதுகாவலர் பெயர்",
+    "Date of Birth": "பிறந்த தேதி",
+    "Blood Group": "இரத்த வகை",
+    "Mobile Number": "மொபைல் எண்",
+    "Father / Mother / Guardian Mobile No.": "தந்தை / தாய் / பாதுகாவலர் மொபைல் எண்",
+    "ID Card Type": "அடையாள அட்டை வகை",
+    "ID Card Number": "அடையாள அட்டை எண்",
+    "Position & Employment Details": "பணி & வேலை விவரங்கள்",
+    "Choose the department and designation for which you are applying.": "நீங்கள் விண்ணப்பிக்கும் துறையையும் பதவியையும் தேர்ந்தெடுங்கள்.",
+    "Department": "துறை",
+    "Designation": "பதவி",
+    "Experience Level": "அனுபவ நிலை",
+    "Qualification": "கல்வித் தகுதி",
+    "Reference Source": "சமரா பற்றி எப்படித் தெரியும்?",
+    "Last Institution": "கடைசியாகப் படித்த நிறுவனம்",
+    "Course Details": "படிப்பு விவரம்",
+    "Previous Working Place": "முன்பு வேலை செய்த இடம்",
+    "Reference Name": "பரிந்துரைத்தவர் பெயர்",
+    "Reference Mobile No.": "பரிந்துரைத்தவர் மொபைல் எண்",
+    "Total Experience": "மொத்த அனுபவம்",
+    "Current Monthly Salary": "தற்போதைய மாதச் சம்பளம்",
+    "Expected Monthly Salary": "எதிர்பார்க்கும் மாதச் சம்பளம்",
+    "Notice Period": "Notice period (வேலையில் சேர ஆகும் காலம்)",
+    "Current Residential Address": "தற்போதைய வீட்டு முகவரி",
+    "Your present place of residence.": "நீங்கள் இப்போது வசிக்கும் இடம்.",
+    "State": "மாநிலம்",
+    "District": "மாவட்டம்",
+    "Taluk": "தாலுகா",
+    "Village / Town / City": "ஊர் / நகரம்",
+    "Locality / Area": "பகுதி",
+    "Street Name": "தெரு பெயர்",
+    "House / Door No.": "வீட்டு எண் / கதவு எண்",
+    "Apartment / Building Name": "அடுக்குமாடி / கட்டடப் பெயர்",
+    "Flat No.": "Flat எண்",
+    "Landmark": "அடையாளக் குறி (Landmark)",
+    "PIN Code": "PIN code",
+    "Complete Current Address": "முழு தற்போதைய முகவரி",
+    "Permanent Residential Address": "நிரந்தர வீட்டு முகவரி",
+    "Your permanent/native residential address.": "உங்கள் நிரந்தர / சொந்த ஊர் முகவரி.",
+    "Permanent Address is the same as Current Address": "நிரந்தர முகவரியும் தற்போதைய முகவரியும் ஒன்றே",
+    "Complete Permanent Address": "முழு நிரந்தர முகவரி",
+    "Additional Details": "கூடுதல் விவரங்கள்",
+    "Provide only the additional information relevant to your application.": "உங்கள் விண்ணப்பத்துக்குத் தேவையான கூடுதல் விவரங்களை மட்டும் தாருங்கள்.",
+    "Languages Known": "தெரிந்த மொழிகள்",
+    "Selected Languages:": "தேர்ந்தெடுத்த மொழிகள்:",
+    "None": "இல்லை",
+    "Other Language": "மற்ற மொழி",
+    "Other Skills": "மற்ற திறமைகள்",
+    "Driving": "வாகனம் ஓட்டுதல்",
+    "Have Valid Driving Licence?": "செல்லுபடியான Driving Licence உள்ளதா?",
+    "Nursing Departments Worked In": "வேலை செய்த Nursing பிரிவுகள்",
+    "For experienced nursing candidates only. Tick all applicable departments.": "அனுபவம் உள்ள நர்சிங் விண்ணப்பதாரர்களுக்கு மட்டும். பொருந்தும் அனைத்தையும் டிக் செய்யுங்கள்.",
+    "Other": "மற்றவை",
+    "Other Nursing Department": "மற்ற Nursing பிரிவு",
+    "Photo, Resume & Employee Documents": "புகைப்படம், CV & ஊழியர் ஆவணங்கள்",
+    "These correspond with the documents maintained in Samara Employee Master. Maximum 10 MB per file.": "இவை சமரா ஊழியர் பதிவேட்டில் வைக்கப்படும் ஆவணங்கள். ஒவ்வொரு கோப்பும் அதிகபட்சம் 10 MB.",
+    "Resume / CV": "CV / Resume",
+    "Mandatory for recruitment": "பணியமர்த்தலுக்குக் கட்டாயம்",
+    "No file selected": "கோப்பு எதுவும் தேர்ந்தெடுக்கவில்லை",
+    "Employee Photo": "புகைப்படம்",
+    "Passport-style photograph": "பாஸ்போர்ட் அளவு புகைப்படம்",
+    "ID Card / Identity Proof": "அடையாள அட்டை / அடையாளச் சான்று",
+    "Aadhaar / PAN / other selected ID": "Aadhaar / PAN / தேர்ந்தெடுத்த மற்ற ID",
+    "Qualification Certificates": "கல்விச் சான்றிதழ்கள்",
+    "Qualification / professional registration certificate": "கல்வி / தொழில்முறைப் பதிவுச் சான்றிதழ்",
+    "Experience / Previous Employment Certificate": "அனுபவம் / முந்தைய வேலைச் சான்றிதழ்",
+    "Previous employment / experience proof": "முந்தைய வேலை / அனுபவச் சான்று",
+    "Other Certificate": "மற்ற சான்றிதழ்",
+    "Any additional relevant certificate": "தொடர்புடைய வேறு ஏதாவது சான்றிதழ்",
+    "Declaration": "உறுதிமொழி",
+    "Submission is entirely online.": "சமர்ப்பிப்பது முழுவதும் ஆன்லைனில்.",
+    "I declare that the information furnished above is true and complete to the best of my knowledge. I understand that Samara recruitment is processed online and authorise Samara Health Care LLP to verify the submitted information and contact me regarding employment.": "மேலே கொடுத்துள்ள விவரங்கள் எனக்குத் தெரிந்தவரை உண்மையானவை, முழுமையானவை என்று உறுதியளிக்கிறேன். சமரா பணியமர்த்தல் ஆன்லைனில் நடைபெறும் என்பதை அறிவேன்; நான் கொடுத்த விவரங்களைச் சரிபார்க்கவும், வேலை தொடர்பாக என்னைத் தொடர்புகொள்ளவும் Samara Health Care LLP-க்கு அனுமதி அளிக்கிறேன்.",
+    "Application ID will be generated automatically.": "விண்ணப்ப எண் (Application ID) தானாக உருவாகும்.",
+    "After selection, verified details can be transferred directly to Employee Master.": "தேர்வான பிறகு, சரிபார்க்கப்பட்ட விவரங்கள் நேரடியாக ஊழியர் பதிவேட்டில் சேர்க்கப்படும்.",
+    "Submit Online Application": "விண்ணப்பத்தைச் சமர்ப்பிக்க",
+    "Submitting securely…": "பாதுகாப்பாகச் சமர்ப்பிக்கப்படுகிறது…",
+  };
+  const PLACEHOLDER_TA = {
+    "Full name as per records": "சான்றிதழ்களில் உள்ளபடி முழுப் பெயர் (ஆங்கில எழுத்துகளில்)",
+    "10-digit mobile number": "10 இலக்க மொபைல் எண்",
+    "Example: B.Sc Nursing / GNM / ANM": "உதாரணம்: B.Sc Nursing / GNM / ANM",
+    "College / university / training institution": "கல்லூரி / பல்கலைக்கழகம் / பயிற்சி நிறுவனம் (ஆங்கில எழுத்துகளில்)",
+    "Example: B.Sc Nursing, 2026": "உதாரணம்: B.Sc Nursing, 2026",
+    "Hospital / facility / organisation": "மருத்துவமனை / நிறுவனம் (ஆங்கில எழுத்துகளில்)",
+    "Name of friend / relative / senior": "நண்பர் / உறவினர் / சீனியர் பெயர் (ஆங்கில எழுத்துகளில்)",
+    "Example: 4 years 6 months": "உதாரணம்: 4 years 6 months",
+    "Composed automatically": "தானாக உருவாகும்",
+    "Specify language": "மொழியைக் குறிப்பிடுங்கள் (ஆங்கில எழுத்துகளில்)",
+    "Any other relevant skills": "தொடர்புடைய வேறு திறமைகள் (ஆங்கில எழுத்துகளில்)",
+    "Specify department": "பிரிவைக் குறிப்பிடுங்கள்",
+  };
+  const OPTION_TA = {
+    "Select gender first": "முதலில் பாலினத்தைத் தேர்ந்தெடுங்கள்", "Select gender": "பாலினத்தைத் தேர்ந்தெடுங்கள்",
+    "Select salutation": "முன்னொட்டைத் தேர்ந்தெடுங்கள்",
+    "Male": "ஆண்", "Female": "பெண்", "Other / Prefer to self-describe": "மற்றவர்",
+    "Select blood group": "இரத்த வகையைத் தேர்ந்தெடுங்கள்", "Unknown": "தெரியாது",
+    "Voter ID": "வாக்காளர் அட்டை (Voter ID)", "Other": "மற்றவை",
+    "Select department": "துறையைத் தேர்ந்தெடுங்கள்", "Select department first": "முதலில் துறையைத் தேர்ந்தெடுங்கள்",
+    "Nursing": "நர்சிங் (Nursing)", "Caregiving": "பராமரிப்பு (Caregiving)", "Medical": "மருத்துவம் (Medical)",
+    "Physiotherapy & Rehabilitation": "பிசியோதெரபி & மறுவாழ்வு", "Housekeeping": "வீட்டுப் பராமரிப்பு (Housekeeping)",
+    "Food & Kitchen": "உணவு & சமையலறை", "Administration": "நிர்வாகம் (Administration)",
+    "Operations": "செயல்பாடுகள் (Operations)", "Accounts & Finance": "கணக்கு & நிதி (Accounts)",
+    "Maintenance": "பராமரிப்புப் பணி (Maintenance)", "Security": "பாதுகாப்பு (Security)",
+    "Transport": "போக்குவரத்து (Transport)", "Marketing & Outreach": "மார்க்கெட்டிங் (Marketing)",
+    "Select designation": "பதவியைத் தேர்ந்தெடுங்கள்",
+    "Senior Caregiver": "மூத்த பராமரிப்பாளர் (Senior Caregiver)", "Caregiver": "பராமரிப்பாளர் (Caregiver)",
+    "Nursing Assistant": "நர்சிங் உதவியாளர் (Nursing Assistant)", "Housekeeping Staff": "Housekeeping பணியாளர்",
+    "Laundry Staff": "சலவைப் பணியாளர் (Laundry)", "Cook": "சமையலர் (Cook)", "Kitchen Assistant": "சமையல் உதவியாளர்",
+    "Food Service Assistant": "உணவு பரிமாறும் உதவியாளர்", "Receptionist": "வரவேற்பாளர் (Receptionist)",
+    "Security Guard": "காவலர் (Security Guard)", "Driver": "ஓட்டுநர் (Driver)",
+    "General Application": "பொது விண்ணப்பம்", "Volunteer": "தன்னார்வலர் (Volunteer)",
+    "Select Fresher / Experienced": "Fresher / அனுபவம் உள்ளவர் — தேர்ந்தெடுங்கள்",
+    "Fresher": "Fresher (புதியவர்)", "Experienced": "அனுபவம் உள்ளவர்",
+    "Select source": "தேர்ந்தெடுங்கள்", "Online Search": "ஆன்லைன் தேடல் (Google)",
+    "Friends / Relatives / Seniors": "நண்பர்கள் / உறவினர்கள் / சீனியர்கள்", "Colleagues": "உடன் பணியாளர்கள்",
+    "Samara Website / Direct Call": "சமரா இணையதளம் / நேரடி அழைப்பு", "Campus Interview": "கல்லூரி நேர்காணல் (Campus)",
+    "Social Media": "சமூக ஊடகம் (Facebook / Instagram / YouTube)",
+    "Immediate": "உடனே", "Within 15 days": "15 நாட்களுக்குள்", "Within 30 days": "30 நாட்களுக்குள்", "More than 30 days": "30 நாட்களுக்கு மேல்",
+    "Tamil Nadu": "தமிழ்நாடு", "Select district first": "முதலில் மாவட்டத்தைத் தேர்ந்தெடுங்கள்",
+    "Select district": "மாவட்டத்தைத் தேர்ந்தெடுங்கள்", "Select taluk": "தாலுகாவைத் தேர்ந்தெடுங்கள்",
+    "Select a language to add": "சேர்க்க வேண்டிய மொழியைத் தேர்ந்தெடுங்கள்",
+    "Tamil": "தமிழ்", "English": "ஆங்கிலம்", "Malayalam": "மலையாளம்", "Telugu": "தெலுங்கு", "Others": "மற்றவை",
+    "Select": "தேர்ந்தெடுங்கள்", "Yes": "ஆம்", "No": "இல்லை",
+  };
+  const STATUS_TA = {
+    "Please correct the identity / contact details before submitting.": "சமர்ப்பிக்கும் முன் அடையாள / தொடர்பு விவரங்களைச் சரிசெய்யுங்கள்.",
+    "Please complete all mandatory fields before submitting.": "சமர்ப்பிக்கும் முன் கட்டாய விவரங்கள் அனைத்தையும் நிரப்புங்கள்.",
+    "Uploading your employee documents securely…": "உங்கள் ஆவணங்கள் பாதுகாப்பாகப் பதிவேற்றப்படுகின்றன…",
+    "Saving your online application to Samara HR…": "உங்கள் விண்ணப்பம் சமரா HR-இல் சேமிக்கப்படுகிறது…",
+  };
+
+  // Quick-apply (chooser + wizard) texts.
+  const UI = {
+    en: {
+      chooseTitle: "How would you like to apply?", chooseSub: "Choose one — both reach Samara HR the same way.",
+      cvTitle: "Quick apply with my CV",
+      cvText: "Upload your CV (PDF, Word .docx or a clear photo). We fill in everything from it and ask you <b>only what is missing</b>, one question at a time.",
+      cvBtn: "Upload my CV", cvBusy: "Reading your CV…",
+      manTitle: "Fill the form myself", manText: "No CV handy? Fill the full application form and upload your documents.",
+      manBtn: "Open the application form",
+      switchText: "Filling the full form.", switchBtn: "Have a CV? Quick apply instead",
+      reading: "Reading your CV — this takes about 10–20 seconds…",
+      tooBig: "This file is larger than 8 MB. Please upload a smaller CV.",
+      oldDoc: "Your CV is attached, but old Word (.doc) files can't be read. Please upload a PDF / .docx / photo of the CV, or {full}.",
+      readFail: "We couldn't read this CV. Your CV is attached — you can {full} or try another file.",
+      fillYourself: "fill the form yourself",
+      found: "{n} details filled from your CV — tap to check",
+      foundFix: "Something wrong? {link}", foundFixLink: "Correct it in the full form",
+      foundHead: "Now just answer the few details that were not in your CV:",
+      foundNone: "We couldn't find much in your CV — we'll ask you the details one by one.",
+      progress: "Question {i} of about {n}", last: "Last step",
+      back: "‹ Back", next: "Next ›", skip: "Skip", optional: "(optional)",
+      foot: "Prefer to see everything at once? {link} — your details stay filled in.", footLink: "Open the full form",
+      prevFirst: "Please answer the previous question first.", selected: "Selected:",
+      sameYes: "Yes, same address", sameNo: "No, it is different", otherLangs: "Other languages (optional)",
+      errReq: "Please answer this question (it is mandatory).", errFile: "Please choose a file.",
+      errBig: "This file is larger than 10 MB.", errMobile: "Please enter a valid 10-digit mobile number.",
+      errSame: "This must be different from your own mobile number.", errEmail: "Please enter a valid email ID.",
+      errPin: "Please enter the 6-digit PIN code.", errLatin: "Please type this in English letters (as in your certificates).",
+      errDecl: "Please tick the declaration to submit.", oneMore: "One more detail is needed:",
+      checkTitle: "Please check and submit", checkFix: "Need to change something? {link}",
+      submit: "Submit application", submitting: "Submitting…",
+      sName: "Name", sMobile: "Mobile", sEmail: "Email", sFor: "Applying for", sQual: "Qualification",
+      sExp: "Experience", sAddr: "Current address", sDocs: "Documents",
+      latinNote: "",
+    },
+    ta: {
+      chooseTitle: "எப்படி விண்ணப்பிக்க விரும்புகிறீர்கள்?", chooseSub: "ஏதாவது ஒன்றைத் தேர்ந்தெடுங்கள் — இரண்டுமே சமரா HR-க்கு ஒரே மாதிரி வந்து சேரும்.",
+      cvTitle: "என் CV மூலம் விரைவாக விண்ணப்பிக்க",
+      cvText: "உங்கள் CV-ஐ (PDF, Word .docx அல்லது தெளிவான புகைப்படம்) பதிவேற்றுங்கள். அதில் உள்ள விவரங்களை நாங்களே நிரப்பிவிடுவோம்; <b>இல்லாத விவரங்களை மட்டும்</b> ஒவ்வொன்றாகக் கேட்போம்.",
+      cvBtn: "CV-ஐ பதிவேற்ற", cvBusy: "CV படிக்கப்படுகிறது…",
+      manTitle: "நானே படிவத்தை நிரப்புகிறேன்", manText: "CV இல்லையா? முழு விண்ணப்பப் படிவத்தை நிரப்பி, ஆவணங்களைப் பதிவேற்றுங்கள்.",
+      manBtn: "விண்ணப்பப் படிவத்தைத் திறக்க",
+      switchText: "முழுப் படிவத்தை நிரப்புகிறீர்கள்.", switchBtn: "CV இருக்கிறதா? விரைவாக விண்ணப்பிக்கலாம்",
+      reading: "உங்கள் CV-ஐப் படிக்கிறோம் — சுமார் 10–20 விநாடிகள் ஆகும்…",
+      tooBig: "இந்தக் கோப்பு 8 MB-க்கு மேல் உள்ளது. சிறிய CV-ஐப் பதிவேற்றுங்கள்.",
+      oldDoc: "உங்கள் CV இணைக்கப்பட்டது, ஆனால் பழைய Word (.doc) கோப்பைப் படிக்க முடியாது. PDF / .docx / புகைப்படமாகப் பதிவேற்றுங்கள், அல்லது {full}.",
+      readFail: "இந்த CV-ஐப் படிக்க முடியவில்லை. உங்கள் CV இணைக்கப்பட்டுள்ளது — {full}, அல்லது வேறு கோப்பைப் பதிவேற்றலாம்.",
+      fillYourself: "நீங்களே படிவத்தை நிரப்பலாம்",
+      found: "உங்கள் CV-யிலிருந்து {n} விவரங்கள் நிரப்பப்பட்டன — சரிபார்க்கத் தொடவும்",
+      foundFix: "ஏதாவது தவறா? {link}", foundFixLink: "முழுப் படிவத்தில் திருத்துங்கள்",
+      foundHead: "இப்போது CV-யில் இல்லாத சில விவரங்களுக்கு மட்டும் பதில் அளியுங்கள்:",
+      foundNone: "உங்கள் CV-யில் அதிக விவரங்கள் கிடைக்கவில்லை — ஒவ்வொன்றாகக் கேட்கிறோம்.",
+      progress: "கேள்வி {i} / சுமார் {n}", last: "கடைசிப் படி",
+      back: "‹ பின்செல்ல", next: "அடுத்து ›", skip: "தவிர்க்க", optional: "(விருப்பம்)",
+      foot: "எல்லாவற்றையும் ஒரே பக்கத்தில் பார்க்க வேண்டுமா? {link} — நிரப்பிய விவரங்கள் அப்படியே இருக்கும்.", footLink: "முழுப் படிவத்தைத் திறக்க",
+      prevFirst: "முதலில் முந்தைய கேள்விக்குப் பதில் அளியுங்கள்.", selected: "தேர்ந்தெடுத்தது:",
+      sameYes: "ஆம், அதே முகவரி", sameNo: "இல்லை, வேறு முகவரி", otherLangs: "மற்ற மொழிகள் (விருப்பம், ஆங்கில எழுத்துகளில்)",
+      errReq: "இந்தக் கேள்விக்குப் பதில் அவசியம்.", errFile: "ஒரு கோப்பைத் தேர்ந்தெடுங்கள்.",
+      errBig: "இந்தக் கோப்பு 10 MB-க்கு மேல் உள்ளது.", errMobile: "சரியான 10 இலக்க மொபைல் எண்ணை உள்ளிடுங்கள்.",
+      errSame: "இது உங்கள் சொந்த மொபைல் எண்ணிலிருந்து வேறாக இருக்க வேண்டும்.", errEmail: "சரியான Email ID-ஐ உள்ளிடுங்கள்.",
+      errPin: "6 இலக்க PIN code-ஐ உள்ளிடுங்கள்.", errLatin: "இதை ஆங்கில எழுத்துகளில் எழுதுங்கள் (சான்றிதழ்களில் உள்ளபடி).",
+      errDecl: "சமர்ப்பிக்க உறுதிமொழியை டிக் செய்யுங்கள்.", oneMore: "இன்னும் ஒரு விவரம் தேவை:",
+      checkTitle: "சரிபார்த்து சமர்ப்பியுங்கள்", checkFix: "ஏதாவது மாற்ற வேண்டுமா? {link}",
+      submit: "விண்ணப்பத்தைச் சமர்ப்பிக்க", submitting: "சமர்ப்பிக்கப்படுகிறது…",
+      sName: "பெயர்", sMobile: "மொபைல்", sEmail: "Email", sFor: "விண்ணப்பிக்கும் பணி", sQual: "கல்வித் தகுதி",
+      sExp: "அனுபவம்", sAddr: "தற்போதைய முகவரி", sDocs: "ஆவணங்கள்",
+      latinNote: "பெயர், முகவரி, கல்வி நிறுவனம் போன்ற விவரங்களை ஆங்கில எழுத்துகளில் (சான்றிதழ்களில் உள்ளபடி) எழுதுங்கள்.",
+    },
+  };
+  const t = (key, vars) => {
+    let s = (UI[lang()] && UI[lang()][key]) ?? UI.en[key] ?? key;
+    if (vars) Object.keys(vars).forEach((k) => { s = s.split("{" + k + "}").join(vars[k]); });
+    return s;
+  };
+  const linkBtn = (mode, text) => `<button type="button" class="career-link-btn" data-mode="${mode}">${esc(text)}</button>`;
+  const showVal = (v) => (lang() === "ta" && OPTION_TA[v]) ? OPTION_TA[v] : v;
+
+  /* =====================================================================
+     2. Questions asked in quick-apply mode (form order). [English, Tamil]
+     ===================================================================== */
+  const isExp = () => el("experience_level")?.value === "Experienced";
+  const notSame = () => !el("permanent_same_as_current")?.checked;
+  const LATIN = "latin";
+  const STEPS = [
+    { name: "gender", l: ["Gender", "பாலினம்"] },
+    { name: "title", l: ["Title / Salutation", "முன்னொட்டு (Mr. / Ms. / Mrs.)"] },
+    { name: "name", l: ["Your full name", "உங்கள் முழுப் பெயர்"], h: ["As per your certificates, in English letters", "சான்றிதழ்களில் உள்ளபடி, ஆங்கில எழுத்துகளில்"], check: LATIN },
+    { name: "father_guardian_name", l: ["Father / Mother / Guardian name", "தந்தை / தாய் / பாதுகாவலர் பெயர்"], h: ["In English letters", "ஆங்கில எழுத்துகளில்"], check: LATIN },
+    { name: "dob", l: ["Date of birth", "பிறந்த தேதி"], optional: true },
+    { name: "mobile", l: ["Your mobile number", "உங்கள் மொபைல் எண்"], h: ["10-digit mobile number", "10 இலக்க மொபைல் எண்"], check: "mobile" },
+    { name: "emergency_contact", l: ["Father / Mother / Guardian mobile number", "தந்தை / தாய் / பாதுகாவலர் மொபைல் எண்"], h: ["Must be different from your own number", "உங்கள் எண்ணிலிருந்து வேறாக இருக்க வேண்டும்"], check: "mobile" },
+    { name: "email", l: ["Email ID", "Email ID"], check: "email" },
+    { name: "blood_group", l: ["Blood group", "இரத்த வகை"], optional: true },
+    { name: "department", l: ["Department you are applying for", "விண்ணப்பிக்கும் துறை"] },
+    { name: "designation", l: ["Designation you are applying for", "விண்ணப்பிக்கும் பதவி"] },
+    { name: "experience_level", l: ["Are you a Fresher or Experienced?", "நீங்கள் Fresher-ஆ, அனுபவம் உள்ளவரா?"] },
+    { name: "qualification", l: ["Qualification", "கல்வித் தகுதி"], h: ["Example: B.Sc Nursing / GNM / ANM", "உதாரணம்: B.Sc Nursing / GNM / ANM"], check: LATIN },
+    { name: "last_institution", l: ["Last institution (college / training institute)", "கடைசியாகப் படித்த கல்லூரி / பயிற்சி நிறுவனம்"], h: ["In English letters", "ஆங்கில எழுத்துகளில்"], check: LATIN },
+    { name: "course_details", l: ["Course details", "படிப்பு விவரம்"], h: ["Example: B.Sc Nursing, 2026", "உதாரணம்: B.Sc Nursing, 2026"], check: LATIN },
+    { name: "previous_workplace", l: ["Previous working place", "முன்பு வேலை செய்த இடம்"], h: ["In English letters", "ஆங்கில எழுத்துகளில்"], optional: true, when: isExp, check: LATIN },
+    { name: "experience", l: ["Total experience", "மொத்த அனுபவம்"], h: ["Example: 4 years 6 months", "உதாரணம்: 4 years 6 months"], optional: true, when: isExp, check: LATIN },
+    { name: "current_salary", l: ["Current monthly salary", "தற்போதைய மாதச் சம்பளம்"], optional: true, when: isExp },
+    { name: "expected_salary", l: ["Expected monthly salary", "எதிர்பார்க்கும் மாதச் சம்பளம்"], optional: true, when: isExp },
+    { name: "notice_period", l: ["Notice period", "Notice period — வேலையில் எப்போது சேர முடியும்?"], when: isExp, always: true },
+    { name: "reference_type", l: ["How did you hear about Samara?", "சமரா பற்றி எப்படித் தெரிந்துகொண்டீர்கள்?"] },
+    { name: "reference_name", l: ["Reference name", "பரிந்துரைத்தவர் பெயர்"], h: ["Name of the friend / relative / senior, in English letters", "நண்பர் / உறவினர் / சீனியர் பெயர், ஆங்கில எழுத்துகளில்"], check: LATIN },
+    { name: "reference_contact", l: ["Reference mobile number", "பரிந்துரைத்தவர் மொபைல் எண்"], check: "mobile" },
+    { name: "current_district", l: ["Current address — District (Tamil Nadu)", "தற்போதைய முகவரி — மாவட்டம் (தமிழ்நாடு)"] },
+    { name: "current_taluk", l: ["Current address — Taluk", "தற்போதைய முகவரி — தாலுகா"] },
+    { name: "current_village_town", l: ["Current address — Village / Town / City", "தற்போதைய முகவரி — ஊர் / நகரம்"], h: ["In English letters", "ஆங்கில எழுத்துகளில்"], check: LATIN },
+    { name: "current_house_no", l: ["Current address — House / Door No.", "தற்போதைய முகவரி — வீட்டு எண் / கதவு எண்"], optional: true, check: LATIN },
+    { name: "current_street_name", l: ["Current address — Street name", "தற்போதைய முகவரி — தெரு பெயர்"], h: ["In English letters", "ஆங்கில எழுத்துகளில்"], optional: true, check: LATIN },
+    { name: "current_locality_area", l: ["Current address — Locality / Area", "தற்போதைய முகவரி — பகுதி"], h: ["In English letters", "ஆங்கில எழுத்துகளில்"], optional: true, check: LATIN },
+    { name: "current_pincode", l: ["Current address — PIN code", "தற்போதைய முகவரி — PIN code"], check: "pin" },
+    { special: "same_address", l: ["Is your permanent (native) address the same as your current address?", "உங்கள் நிரந்தர (சொந்த ஊர்) முகவரியும் தற்போதைய முகவரியும் ஒன்றா?"] },
+    { name: "permanent_district", l: ["Permanent address — District", "நிரந்தர முகவரி — மாவட்டம்"], optional: true, when: notSame },
+    { name: "permanent_taluk", l: ["Permanent address — Taluk", "நிரந்தர முகவரி — தாலுகா"], optional: true, when: notSame },
+    { name: "permanent_village_town", l: ["Permanent address — Village / Town / City", "நிரந்தர முகவரி — ஊர் / நகரம்"], h: ["In English letters", "ஆங்கில எழுத்துகளில்"], optional: true, when: notSame, check: LATIN },
+    { name: "permanent_pincode", l: ["Permanent address — PIN code", "நிரந்தர முகவரி — PIN code"], optional: true, check: "pin", when: notSame },
+    { special: "languages", l: ["Languages known", "தெரிந்த மொழிகள்"], optional: true },
+    { name: "driving", l: ["Can you drive?", "வாகனம் ஓட்டத் தெரியுமா?"], optional: true },
+    { name: "id_card_number", l: ["ID card number", "அடையாள அட்டை எண்"], h: ["Choose the ID type, then type the number", "அட்டை வகையைத் தேர்ந்தெடுத்து, எண்ணை உள்ளிடுங்கள்"], optional: true, withType: true, check: LATIN },
+    { name: "resume", l: ["Your CV / resume", "உங்கள் CV"], h: ["PDF, Word or photo (max 10 MB)", "PDF, Word அல்லது புகைப்படம் (அதிகபட்சம் 10 MB)"] },
+    { name: "photo", l: ["Your photo", "உங்கள் புகைப்படம்"], h: ["Passport-style photograph (JPG / PNG, max 10 MB)", "பாஸ்போர்ட் அளவு புகைப்படம் (JPG / PNG, அதிகபட்சம் 10 MB)"] },
+    { name: "identity", l: ["ID card / identity proof", "அடையாளச் சான்று (ID proof)"], h: ["Aadhaar / PAN / other ID (PDF or photo, max 10 MB)", "Aadhaar / PAN / மற்ற ID (PDF அல்லது புகைப்படம், அதிகபட்சம் 10 MB)"] },
+    { name: "qualification_certificate", l: ["Qualification certificate", "கல்விச் சான்றிதழ்"], optional: true },
+    { name: "experience_certificate", l: ["Experience / previous employment certificate", "அனுபவம் / முந்தைய வேலைச் சான்றிதழ்"], optional: true, when: isExp },
+  ];
+  const EXTRA_LABELS = { nursing_departments: ["Nursing departments worked in", "வேலை செய்த Nursing பிரிவுகள்"], languages: ["Languages known", "தெரிந்த மொழிகள்"], other_language: ["Other language", "மற்ற மொழி"], other_skills: ["Other skills", "மற்ற திறமைகள்"], current_landmark: ["Landmark", "அடையாளக் குறி"], permanent_house_no: ["Permanent address — House / Door No.", "நிரந்தர முகவரி — வீட்டு எண்"], permanent_street_name: ["Permanent address — Street name", "நிரந்தர முகவரி — தெரு பெயர்"], permanent_locality_area: ["Permanent address — Locality / Area", "நிரந்தர முகவரி — பகுதி"], permanent_landmark: ["Permanent address — Landmark", "நிரந்தர முகவரி — அடையாளக் குறி"] };
+  const stepKey = (s) => s.name || s.special;
+  const idx = () => (lang() === "ta" ? 1 : 0);
+  const stepLabel = (s) => s.l[idx()];
+  const stepHelp = (s) => (s.h ? s.h[idx()] : "");
+  const labelFor = (name) => { const s = STEPS.find((x) => x.name === name); return s ? stepLabel(s) : (EXTRA_LABELS[name] ? EXTRA_LABELS[name][idx()] : name); };
+
+  /* =====================================================================
+     3. Full-form translator (display only; values pinned to English)
+     ===================================================================== */
+  const SKIP_UI = ".career-mode-chooser,.career-wizard,.career-mode-switch,.career-latin-note,script,style";
+  const origText = new WeakMap();
+  let translating = false;
+  function pinOptionValues(root) {
+    root.querySelectorAll("option").forEach((o) => {
+      if (!o.hasAttribute("value")) o.setAttribute("value", o.textContent.trim());
+      if (!o.dataset.en) o.dataset.en = o.textContent.trim();
+    });
+  }
+  function translateForm() {
+    translating = true;
+    const ta = lang() === "ta";
+    pinOptionValues(section);
+    section.querySelectorAll("option").forEach((o) => {
+      const want = ta ? (OPTION_TA[o.dataset.en] || o.dataset.en) : o.dataset.en;
+      if (o.textContent !== want) o.textContent = want;
+    });
+    section.querySelectorAll("[placeholder]").forEach((f) => {
+      if (f.closest(SKIP_UI)) return;
+      if (!f.dataset.phEn) f.dataset.phEn = f.getAttribute("placeholder");
+      const want = ta ? (PLACEHOLDER_TA[f.dataset.phEn] || f.dataset.phEn) : f.dataset.phEn;
+      if (f.getAttribute("placeholder") !== want) f.setAttribute("placeholder", want);
+    });
+    const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      const p = n.parentElement;
+      if (!p || p.closest(SKIP_UI) || p.closest("option")) continue;
+      if (!origText.has(n)) origText.set(n, n.nodeValue);
+      const en = origText.get(n);
+      const m = en.match(/^(\s*)(.*?)(\s*\*?\s*)$/s);
+      const core = m ? m[2] : en.trim();
+      const tr = FORM_TA[core];
+      const want = ta && tr ? m[1] + tr + m[3] : en;
+      if (n.nodeValue !== want) n.nodeValue = want;
+    }
+    // Status messages written by js/app.js
+    const st = form.querySelector(".career-form-status");
+    if (st && ta) {
+      const txt = st.textContent.trim();
+      if (STATUS_TA[txt]) st.textContent = STATUS_TA[txt];
+      const okm = st.classList.contains("success") && txt.match(/^Online application submitted successfully.*?Application ID:\s*([A-Z0-9-]+)/);
+      if (okm) st.innerHTML = `உங்கள் விண்ணப்பம் சமரா HR-க்கு வெற்றிகரமாகச் சமர்ப்பிக்கப்பட்டது. <strong>விண்ணப்ப எண்: ${esc(okm[1])}</strong>. பணியமர்த்தல் தொடர்பான எல்லாத் தொடர்புகளுக்கும் இந்த எண்ணைக் குறிப்பிடுங்கள்.`;
+    }
+    if (latinNote) latinNote.hidden = !ta;
+    translating = false;
+  }
+  let pending = 0;
+  new MutationObserver(() => {
+    if (translating || pending) return;
+    pending = requestAnimationFrame(() => { pending = 0; translateForm(); });
+  }).observe(section, { childList: true, subtree: true });
+
+  /* English letters only for names / addresses / institutions (both forms, both languages). */
+  const LATIN_FIELDS = ["name", "father_guardian_name", "qualification", "last_institution", "course_details", "previous_workplace",
+    "experience", "reference_name", "id_card_number", "other_language", "other_skills", "other_nursing_department",
+    ...["village_town", "locality_area", "street_name", "house_no", "apartment_name", "flat_no", "landmark"].flatMap((k) => ["current_" + k, "permanent_" + k])];
+  function checkLatin(f) {
+    if (!f) return;
+    f.setCustomValidity(TAMIL_LETTERS.test(f.value || "") ? t("errLatin") : "");
+  }
+  LATIN_FIELDS.forEach((name) => { const f = el(name); if (f) f.addEventListener("input", () => checkLatin(f)); });
+
+  /* =====================================================================
+     4. Chooser + wizard UI
+     ===================================================================== */
+  const chooser = document.createElement("div");
+  chooser.className = "career-mode-chooser";
+  const switchBar = document.createElement("div");
+  switchBar.className = "career-mode-switch";
+  const wizard = document.createElement("div");
+  wizard.className = "career-wizard";
+  wizard.innerHTML = `
+    <div class="career-wiz-found"></div>
+    <div class="career-wiz-card">
+      <div class="career-wiz-progress"><span></span><div class="career-wiz-bar"><i></i></div></div>
+      <div class="career-wiz-body"></div>
+      <p class="career-wiz-error" aria-live="assertive"></p>
+      <div class="career-wiz-actions">
+        <button type="button" class="btn btn-secondary career-wiz-back"></button>
+        <span class="career-wiz-spacer"></span>
+        <button type="button" class="career-link-btn career-wiz-skip"></button>
+        <button type="button" class="btn btn-primary career-wiz-next"></button>
+      </div>
+    </div>
+    <p class="career-wiz-foot"></p>`;
+  const latinNote = document.createElement("p");
+  latinNote.className = "career-latin-note";
+  latinNote.hidden = true;
+  form.insertBefore(wizard, form.firstElementChild);
+  form.insertBefore(switchBar, form.firstElementChild);
+  form.insertBefore(chooser, form.firstElementChild);
+  form.querySelector(".career-form-section")?.before(latinNote);
+
+  // Chooser markup is rebuilt on language change; the file input is created once and moved in.
+  const cvInput = document.createElement("input");
+  cvInput.type = "file"; cvInput.hidden = true;
+  cvInput.accept = ".pdf,.docx,.doc,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*";
+  let busy = false, lastStatus = null;
+  function renderChooser() {
+    chooser.innerHTML = `
+      <div class="career-mode-title"><strong>${esc(t("chooseTitle"))}</strong><span>${esc(t("chooseSub"))}</span></div>
+      <div class="career-mode-grid">
+        <div class="career-mode-card career-mode-cv">
+          <span class="career-mode-icon" aria-hidden="true">⚡</span>
+          <h3>${esc(t("cvTitle"))}</h3>
+          <p>${t("cvText")}</p>
+          <label class="btn btn-primary career-mode-btn"><span>${esc(busy ? t("cvBusy") : t("cvBtn"))}</span></label>
+        </div>
+        <div class="career-mode-card career-mode-manual">
+          <span class="career-mode-icon" aria-hidden="true">📝</span>
+          <h3>${esc(t("manTitle"))}</h3>
+          <p>${esc(t("manText"))}</p>
+          <button type="button" class="btn btn-secondary career-mode-btn" data-mode="full">${esc(t("manBtn"))}</button>
+        </div>
+      </div>
+      <p class="career-cv-status" aria-live="polite"></p>`;
+    chooser.querySelector(".career-mode-cv label").prepend(cvInput);
+    chooser.classList.toggle("busy", busy);
+    switchBar.innerHTML = `<span>${esc(t("switchText"))}</span> ${linkBtn("choose", t("switchBtn"))}`;
+    latinNote.textContent = UI.ta.latinNote;
+    renderStatus();
+  }
+  function say(key, kind = "", vars) { lastStatus = key ? { key, kind, vars } : null; renderStatus(); }
+  function renderStatus() {
+    const p = chooser.querySelector(".career-cv-status");
+    if (!p) return;
+    if (!lastStatus) { p.innerHTML = ""; p.className = "career-cv-status"; return; }
+    const vars = Object.assign({ full: linkBtn("full", t("fillYourself")) }, lastStatus.vars || {});
+    p.innerHTML = t(lastStatus.key, vars);
+    p.className = "career-cv-status " + lastStatus.kind;
+  }
+
+  function setMode(mode) {
+    form.classList.remove("career-mode-is-choose", "career-mode-is-cv", "career-mode-is-full");
+    form.classList.add("career-mode-is-" + mode);
+    if (mode === "full") form.querySelectorAll(".reveal").forEach((n) => n.classList.add("visible"));
+  }
+  setMode("choose");
+  form.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mode]");
+    if (!b) return;
+    e.preventDefault();
+    setMode(b.dataset.mode);
+    if (b.dataset.mode === "full") (latinNote.hidden ? form.querySelector(".career-form-section") : latinNote)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (b.dataset.mode === "choose") chooser.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  /* ---------- Filling the form from the CV ---------- */
+  let found = [];   // [{ name, value }]
+  function note(field, name, value) {
+    if (!field) return;
+    field.classList.add("career-cv-filled");
+    const clear = () => field.classList.remove("career-cv-filled");
+    field.addEventListener("input", clear, { once: true });
+    field.addEventListener("change", clear, { once: true });
+    if (value !== undefined) found.push({ name, value });
+  }
+  const isEmpty = (f) => !!f && !String(f.value || "").trim();
+  function fire(f) { f.dispatchEvent(new Event("input", { bubbles: true })); f.dispatchEvent(new Event("change", { bubbles: true })); }
+  function setText(name, value) {
+    const f = el(name);
+    if (!value || !f || f.disabled || !isEmpty(f)) return;
+    f.value = value; fire(f);
+    note(f, name, name === "dob" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split("-").reverse().join("-") : value);
+  }
+  function optionMatch(select, value) {
+    if (!select || !value) return "";
+    pinOptionValues(select);
+    const v = String(value).trim().toLowerCase();
+    const opts = [...select.options].map((o) => o.value).filter(Boolean);
+    return opts.find((o) => o.toLowerCase() === v) ||
+      opts.find((o) => o.toLowerCase().replace(/[^a-z]/g, "") === v.replace(/[^a-z]/g, "")) || "";
+  }
+  function setSelect(name, value) {
+    const f = el(name);
+    if (!f || !value || !isEmpty(f)) return false;
+    const m = optionMatch(f, value);
+    if (!m) return false;
+    f.disabled = false; f.value = m; fire(f); note(f, name, m);
+    return true;
+  }
+  function fillAddress(prefix, a) {
+    if (!a) return;
+    const state = String(a.state || "").toLowerCase();
+    const inTN = !state || state.includes("tamil");
+    if (inTN && a.district) {
+      const d = String(a.district).replace(/\s*district\s*$/i, "").trim();
+      if (setSelect(`${prefix}_district`, d)) {
+        const tSel = el(`${prefix}_taluk`);
+        if (tSel) pinOptionValues(tSel);
+        const taluks = tSel ? [...tSel.options].map((o) => o.value).filter(Boolean) : [];
+        const tk0 = String(a.taluk || "").toLowerCase().replace(/\s*taluk\s*$/, "").trim();
+        const city = String(a.village_town || a.locality_area || "").toLowerCase();
+        const tk = taluks.find((x) => x.toLowerCase() === tk0) || taluks.find((x) => tk0 && x.toLowerCase().startsWith(tk0)) ||
+          taluks.find((x) => city && x.toLowerCase() === city);
+        if (tSel && tk) { tSel.value = tk; fire(tSel); note(tSel, `${prefix}_taluk`, tk); }
+      }
+    }
+    for (const k of ["house_no", "street_name", "locality_area", "village_town", "landmark", "pincode"]) {
+      if (!inTN && k === "village_town") continue;
+      setText(`${prefix}_${k}`, a[k]);
+    }
+    if (typeof syncCareerAddress === "function") syncCareerAddress(form, prefix);
+  }
+  const languages = () => { try { return JSON.parse(form.dataset.languages || "[]"); } catch (_) { return []; } };
+  let permanentFromCv = false;
+  function fill(d) {
+    if (d.gender) setSelect("gender", d.gender);
+    if (d.salutation) setSelect("title", d.salutation);
+    setText("name", d.name);
+    setText("father_guardian_name", d.father_guardian_name);
+    setText("dob", d.dob);
+    setSelect("blood_group", d.blood_group);
+    setText("mobile", d.mobile);
+    setText("email", d.email);
+    if (d.department && setSelect("department", d.department) && d.designation) setSelect("designation", d.designation);
+    setText("qualification", d.qualification);
+    setSelect("experience_level", d.experience_level);
+    if (el("experience_level").value === "Fresher") { setText("last_institution", d.last_institution); setText("course_details", d.course_details); }
+    if (isExp()) {
+      setText("previous_workplace", d.previous_workplace);
+      setText("experience", d.total_experience);
+      if (el("department").value === "Nursing" && Array.isArray(d.nursing_departments)) {
+        const ticked = [];
+        d.nursing_departments.forEach((v) => {
+          const box = [...form.querySelectorAll('input[name="nursing_departments"]')].find((b) => b.value === v);
+          if (box && !box.checked && !box.disabled) { box.checked = true; box.dispatchEvent(new Event("change", { bubbles: true })); note(box.closest("label")); ticked.push(v); }
+        });
+        if (ticked.length) found.push({ name: "nursing_departments", value: ticked.join(", ") });
+      }
+    }
+    fillAddress("current", d.address);
+    const p = d.permanent_address || {};
+    if (Object.values(p).some(Boolean) && notSame()) { fillAddress("permanent", p); permanentFromCv = true; }
+    if (Array.isArray(d.languages) && d.languages.length && typeof addCareerLanguage === "function" && !languages().length) {
+      const others = [];
+      d.languages.forEach((l) => FORM_LANGS.includes(l) ? addCareerLanguage(l) : others.push(l));
+      if (others.length) { addCareerLanguage("Others"); const o = el("other_language"); if (o) o.value = others.join(", "); }
+      note(document.querySelector("#career-selected-languages"));
+      found.push({ name: "languages", value: d.languages.join(", ") });
+    }
+    setText("other_skills", d.other_skills);
+    if (d.driving) setSelect("driving", d.driving);
+  }
+  function attachResume(file) {
+    const resume = el("resume");
+    if (!resume) return false;
+    try {
+      const dt = new DataTransfer(); dt.items.add(file);
+      resume.files = dt.files; resume.dispatchEvent(new Event("change", { bubbles: true }));
+      note(resume.closest(".career-upload-card"));
+      return true;
+    } catch (_) { return false; }
+  }
+  cvInput.addEventListener("change", async () => {
+    const file = cvInput.files && cvInput.files[0];
+    cvInput.value = "";
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { say("tooBig", "error"); return; }
+    attachResume(file);
+    if (/\.doc$/i.test(file.name)) { say("oldDoc", "warn"); return; }
+    busy = true; renderChooser(); say("reading");
+    try {
+      const fd = new FormData(); fd.append("file", file, file.name);
+      const r = await fetch(ENDPOINT, { method: "POST", headers: cfg.supabasePublishableKey ? { apikey: cfg.supabasePublishableKey } : {}, body: fd });
+      const j = await r.json().catch(() => ({}));
+      if (!j.ok) throw new Error(j.error || "read failed");
+      found = []; permanentFromCv = false;
+      fill(j.data || {});
+      busy = false; renderChooser(); say(null);
+      startWizard();
+    } catch (e) {
+      console.warn("CV auto-fill:", e);
+      busy = false; renderChooser(); say("readFail", "error");
+    }
+  });
+
+  /* ---------- One-question-at-a-time wizard ---------- */
+  let path = [], pos = -1, answeredSame = false, answeredLangs = false, extraMsg = "";
+  const body = wizard.querySelector(".career-wiz-body");
+  const errBox = wizard.querySelector(".career-wiz-error");
+  const btnBack = wizard.querySelector(".career-wiz-back");
+  const btnSkip = wizard.querySelector(".career-wiz-skip");
+  const btnNext = wizard.querySelector(".career-wiz-next");
+  let errKey = "";
+  const setErr = (key) => { errKey = key || ""; errBox.textContent = key ? t(key) : ""; };
+
+  function visible(f) {
+    if (!f) return false;
+    const lab = f.closest("label");
+    if (lab && (lab.hidden || lab.style.display === "none")) return false;
+    return !f.closest("[hidden]");
+  }
+  function needs(s) {
+    if (s.when && !s.when()) return false;
+    if (s.special === "same_address") return !answeredSame && !permanentFromCv && notSame();
+    if (s.special === "languages") return !answeredLangs && !languages().length;
+    const f = el(s.name);
+    if (!f || !visible(f)) return false;
+    if (f.type === "file") return !(f.files && f.files.length);
+    if (f.disabled && f.tagName !== "SELECT") return false;
+    if (s.always) return true;
+    return isEmpty(f);
+  }
+  const nextNeeded = () => STEPS.find((s) => !path.includes(stepKey(s)) && needs(s));
+  const remainingCount = () => STEPS.filter((s) => !path.includes(stepKey(s)) && needs(s)).length;
+
+  function startWizard() {
+    path = []; pos = -1; answeredSame = false; answeredLangs = false;
+    renderWizardChrome();
+    setMode("cv");
+    goNext();
+    wizard.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function renderWizardChrome() {
+    const box = wizard.querySelector(".career-wiz-found");
+    const wasOpen = !!box.querySelector("details[open]");
+    if (!found.length) box.innerHTML = `<div class="career-wiz-found-head">${esc(t("foundNone"))}</div>`;
+    else box.innerHTML = `<details${wasOpen ? " open" : ""}><summary><span class="career-wiz-tick">✓</span> <b>${esc(t("found", { n: found.length }))}</b></summary>
+      <dl>${found.map((x) => `<div><dt>${esc(labelFor(x.name))}</dt><dd>${esc(showVal(x.value))}</dd></div>`).join("")}</dl>
+      <p class="career-wiz-small">${t("foundFix", { link: linkBtn("full", t("foundFixLink")) })}</p></details>
+      <div class="career-wiz-found-head">${esc(t("foundHead"))}</div>`;
+    btnBack.textContent = t("back"); btnSkip.textContent = t("skip");
+    wizard.querySelector(".career-wiz-foot").innerHTML = t("foot", { link: linkBtn("full", t("footLink")) });
+  }
+  function goNext() {
+    setErr("");
+    if (pos < path.length - 1) { pos++; return render(); }
+    const s = nextNeeded();
+    if (!s) { path.push("__final"); pos = path.length - 1; return render(); }
+    path.push(stepKey(s)); pos = path.length - 1; render();
+  }
+  function goBack() { if (pos > 0) { setErr(""); pos--; render(); } }
+
+  function render(keep) {
+    const key = path[pos];
+    const fin = key === "__final";
+    const total = fin ? path.length : path.length + remainingCount();
+    wizard.querySelector(".career-wiz-progress span").textContent = fin ? t("last") : t("progress", { i: pos + 1, n: total });
+    wizard.querySelector(".career-wiz-bar i").style.width = fin ? "100%" : Math.round((pos / Math.max(total, 1)) * 100) + "%";
+    btnBack.style.visibility = pos > 0 ? "visible" : "hidden";
+    if (fin) return renderFinal(keep);
+    const s = STEPS.find((x) => stepKey(x) === key);
+    btnSkip.hidden = !s.optional;
+    btnNext.hidden = false; btnNext.disabled = false;
+    btnNext.textContent = t("next");
+    const help = stepHelp(s);
+    body.innerHTML = `<label class="career-wiz-q"><span>${esc(stepLabel(s))}${s.optional ? ` <small>${esc(t("optional"))}</small>` : ""}</span>${help ? `<small>${esc(help)}</small>` : ""}</label><div class="career-wiz-input"></div>`;
+    const holder = body.querySelector(".career-wiz-input");
+    if (s.special === "same_address") {
+      holder.innerHTML = `<div class="career-wiz-choices"><button type="button" class="btn btn-secondary" data-same="yes">${esc(t("sameYes"))}</button><button type="button" class="btn btn-secondary" data-same="no">${esc(t("sameNo"))}</button></div>`;
+      holder.querySelectorAll("[data-same]").forEach((b) => b.addEventListener("click", () => {
+        const cb = el("permanent_same_as_current");
+        if (cb) { cb.checked = b.dataset.same === "yes"; cb.dispatchEvent(new Event("change", { bubbles: true })); }
+        answeredSame = true; goNext();
+      }));
+      btnNext.hidden = true; return;
+    }
+    if (s.special === "languages") {
+      const cur = keep?.langs || languages();
+      holder.innerHTML = `<div class="career-wiz-checks">${FORM_LANGS.map((l) => `<label><input type="checkbox" value="${l}" ${cur.includes(l) ? "checked" : ""}> ${esc(showVal(l))}</label>`).join("")}</div>
+        <input class="career-wiz-field" placeholder="${esc(t("otherLangs"))}" value="${esc(keep?.value ?? el("other_language")?.value ?? "")}">`;
+      return;
+    }
+    const real = el(s.name);
+    let proxy;
+    if (real.tagName === "SELECT") {
+      if (real.disabled && real.options.length <= 1) { holder.innerHTML = `<p class="career-wiz-small">${esc(t("prevFirst"))}</p>`; return; }
+      translateForm();
+      proxy = document.createElement("select");
+      proxy.innerHTML = real.innerHTML;
+      proxy.value = keep?.value ?? real.value;
+    } else if (real.type === "file") {
+      proxy = document.createElement("input");
+      proxy.type = "file"; proxy.accept = real.accept;
+      if (keep?.files) proxy.files = keep.files;
+      if (real.files && real.files[0]) holder.insertAdjacentHTML("beforeend", `<p class="career-wiz-small">${esc(t("selected"))} ${esc(real.files[0].name)}</p>`);
+    } else {
+      proxy = document.createElement(real.tagName === "TEXTAREA" ? "textarea" : "input");
+      if (real.tagName !== "TEXTAREA") proxy.type = real.type || "text";
+      if (real.inputMode) proxy.inputMode = real.inputMode;
+      if (real.placeholder) proxy.placeholder = real.placeholder;
+      if (real.maxLength > 0) proxy.maxLength = real.maxLength;
+      proxy.value = keep?.value ?? real.value;
+    }
+    proxy.className = "career-wiz-field";
+    holder.appendChild(proxy);
+    if (s.withType && el("id_card_type")) {
+      const sel = document.createElement("select");
+      sel.className = "career-wiz-field career-wiz-idtype";
+      sel.innerHTML = el("id_card_type").innerHTML; sel.value = keep?.idType ?? el("id_card_type").value;
+      holder.prepend(sel);
+    }
+    if (!keep) setTimeout(() => { if (proxy.type !== "file") proxy.focus({ preventScroll: true }); }, 50);
+    proxy.addEventListener("keydown", (e) => { if (e.key === "Enter" && proxy.tagName !== "TEXTAREA") { e.preventDefault(); btnNext.click(); } });
+  }
+
+  function validate(s, value, file) {
+    const real = el(s.name);
+    if (real?.type === "file") {
+      if (!file && !(real.files && real.files.length) && !s.optional) return "errFile";
+      if (file && file.size > MAX_FILE) return "errBig";
+      return "";
+    }
+    if (!value && !s.optional) return "errReq";
+    if (!value) return "";
+    if (s.check === "mobile" && !/^[6-9]\d{9}$/.test(value.replace(/\D/g, "").slice(-10))) return "errMobile";
+    if (s.name === "emergency_contact" && value.replace(/\D/g, "").slice(-10) === String(el("mobile")?.value || "").replace(/\D/g, "").slice(-10)) return "errSame";
+    if (s.check === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "errEmail";
+    if (s.check === "pin" && !/^\d{6}$/.test(value)) return "errPin";
+    if (s.check === LATIN && TAMIL_LETTERS.test(value)) return "errLatin";
+    return "";
+  }
+  function saveCurrent(skip) {
+    const s = STEPS.find((x) => stepKey(x) === path[pos]);
+    if (!s) return true;
+    if (s.special === "languages") {
+      if (skip) { answeredLangs = true; return true; }
+      const boxes = [...body.querySelectorAll('input[type="checkbox"]:checked')].map((b) => b.value);
+      const other = body.querySelector("input.career-wiz-field")?.value.trim();
+      if (other && TAMIL_LETTERS.test(other)) { setErr("errLatin"); return false; }
+      form.dataset.languages = "[]";
+      boxes.forEach((l) => addCareerLanguage(l));
+      if (other) addCareerLanguage("Others");
+      if (typeof renderCareerLanguages === "function") renderCareerLanguages();
+      if (other && el("other_language")) el("other_language").value = other;
+      answeredLangs = true; return true;
+    }
+    if (skip) return true;
+    const proxy = body.querySelector(".career-wiz-field:not(.career-wiz-idtype)");
+    const real = el(s.name);
+    if (!proxy || !real) return true;
+    if (real.type === "file") {
+      const file = proxy.files && proxy.files[0];
+      const err = validate(s, "", file);
+      if (err) { setErr(err); return false; }
+      if (file) { const dt = new DataTransfer(); dt.items.add(file); real.files = dt.files; real.dispatchEvent(new Event("change", { bubbles: true })); }
+      return true;
+    }
+    let value = String(proxy.value || "").trim();
+    if (s.check === "mobile" && value) value = value.replace(/\D/g, "").slice(-10);
+    const err = validate(s, value, null);
+    if (err) { setErr(err); proxy.focus(); return false; }
+    const idType = body.querySelector(".career-wiz-idtype");
+    if (idType && el("id_card_type")) { el("id_card_type").value = idType.value; fire(el("id_card_type")); }
+    if (real.value !== value) { real.disabled = false; real.value = value; fire(real); }
+    checkLatin(real);
+    return true;
+  }
+  btnNext.addEventListener("click", () => { if (path[pos] === "__final") return submitNow(); if (saveCurrent(false)) goNext(); });
+  btnSkip.addEventListener("click", () => { saveCurrent(true); goNext(); });
+  btnBack.addEventListener("click", goBack);
+
+  function summaryRows() {
+    const rows = [];
+    const add = (label, v) => { if (String(v || "").trim()) rows.push(`<div><dt>${esc(label)}</dt><dd>${esc(v)}</dd></div>`); };
+    add(t("sName"), [el("title")?.value, el("name")?.value].filter(Boolean).join(" "));
+    add(t("sMobile"), el("mobile")?.value); add(t("sEmail"), el("email")?.value);
+    add(t("sFor"), [showVal(el("designation")?.value), showVal(el("department")?.value)].filter(Boolean).join(" — "));
+    add(t("sQual"), el("qualification")?.value);
+    add(t("sExp"), el("experience_level")?.value === "Fresher" ? showVal("Fresher") : [el("experience")?.value, el("previous_workplace")?.value].filter(Boolean).join(", ") || showVal(el("experience_level")?.value));
+    if (typeof syncCareerAddress === "function") syncCareerAddress(form, "current");
+    add(t("sAddr"), el("current_address")?.value);
+    add(t("sDocs"), ["resume", "photo", "identity", "qualification_certificate", "experience_certificate"].map((n) => el(n)?.files?.[0]?.name).filter(Boolean).join(", "));
+    return rows.join("");
+  }
+  function renderFinal(keep) {
+    btnSkip.hidden = true; btnNext.hidden = false; btnNext.disabled = false;
+    btnNext.textContent = t("submit");
+    translateForm();
+    const decl = el("declaration");
+    const ticked = keep?.decl ?? decl?.checked;
+    body.innerHTML = `<div class="career-wiz-q"><span>${esc(t("checkTitle"))}</span></div>
+      <dl class="career-wiz-summary">${summaryRows()}</dl>
+      <p class="career-wiz-small">${t("checkFix", { link: linkBtn("full", t("footLink")) })}</p>
+      <label class="career-declaration career-wiz-decl"><input type="checkbox" ${ticked ? "checked" : ""}>
+      <span>${esc(decl?.closest("label")?.querySelector("span")?.textContent || "")}</span></label>`;
+  }
+  function submitNow() {
+    const tick = body.querySelector(".career-wiz-decl input");
+    if (!tick?.checked) { setErr("errDecl"); return; }
+    const decl = el("declaration");
+    if (decl) { decl.checked = true; decl.dispatchEvent(new Event("change", { bubbles: true })); }
+    if (el("permanent_same_as_current")?.checked && typeof copyCareerCurrentToPermanent === "function") copyCareerCurrentToPermanent(form);
+    LATIN_FIELDS.forEach((n) => checkLatin(el(n)));
+    // Anything still invalid (a mandatory field nobody answered)? Ask it as one more question.
+    const bad = [...form.querySelectorAll(":invalid")].find((f) => f.name && f.name !== "declaration" && visible(f));
+    if (bad) {
+      const s = STEPS.find((x) => x.name === bad.name);
+      if (s) { path.splice(pos, 0, s.name); render(); setErr("oneMore"); return; }
+      setMode("full"); bad.focus(); bad.reportValidity?.(); return;
+    }
+    setErr("");
+    btnNext.disabled = true; btnNext.textContent = t("submitting");
+    form.requestSubmit ? form.requestSubmit() : form.querySelector('button[type="submit"]')?.click();
+  }
+
+  // Mirror the main form's submit status into the wizard and finish when it succeeds.
+  const mainStatus = form.querySelector(".career-form-status");
+  if (mainStatus) new MutationObserver(() => {
+    if (!form.classList.contains("career-mode-is-cv")) return;
+    if (mainStatus.classList.contains("success")) {
+      body.innerHTML = `<div class="career-wiz-done">✓ ${mainStatus.innerHTML}</div>`;
+      setErr(""); btnNext.hidden = true; btnSkip.hidden = true; btnBack.style.visibility = "hidden";
+      wizard.querySelector(".career-wiz-found").innerHTML = "";
+      path = ["__done"]; pos = 0;
+    } else if (mainStatus.classList.contains("error")) {
+      errBox.textContent = mainStatus.textContent;
+      btnNext.disabled = false; btnNext.textContent = t("submit");
+    } else if (mainStatus.textContent) {
+      errBox.textContent = ""; btnNext.textContent = mainStatus.textContent.slice(0, 60);
+    }
+  }).observe(mainStatus, { childList: true, characterData: true, subtree: true, attributes: true });
+
+  form.addEventListener("reset", () => {
+    setTimeout(() => {
+      form.querySelectorAll(".career-cv-filled").forEach((n) => n.classList.remove("career-cv-filled"));
+      btnNext.disabled = false;
+      if (!form.classList.contains("career-mode-is-cv")) setMode("choose");
+    }, 0);
+  });
+
+  /* =====================================================================
+     5. Language switching (English | தமிழ் bar in js/app.js sets <html lang>)
+     ===================================================================== */
+  let lastLang = null;
+  function applyLanguage() {
+    const now = lang();
+    if (now === lastLang) return;
+    lastLang = now;
+    translateForm();
+    renderChooser();
+    if (form.classList.contains("career-mode-is-cv") && path.length && path[pos] !== "__done") {
+      // Re-draw the current question in the new language, keeping what was typed / chosen.
+      const proxy = body.querySelector(".career-wiz-field:not(.career-wiz-idtype)");
+      const keep = {
+        value: proxy && proxy.type !== "file" ? proxy.value : undefined,
+        files: proxy && proxy.type === "file" && proxy.files?.length ? proxy.files : undefined,
+        idType: body.querySelector(".career-wiz-idtype")?.value,
+        langs: body.querySelector(".career-wiz-checks") ? [...body.querySelectorAll('.career-wiz-checks input:checked')].map((b) => b.value) : undefined,
+        decl: body.querySelector(".career-wiz-decl input")?.checked,
+      };
+      renderWizardChrome();
+      render(keep);
+      if (errKey) setErr(errKey);
+    }
+    LATIN_FIELDS.forEach((n) => { const f = el(n); if (f && f.validationMessage) checkLatin(f); });
+  }
+  new MutationObserver(applyLanguage).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  applyLanguage();
+})();

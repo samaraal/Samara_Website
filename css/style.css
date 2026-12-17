@@ -1812,3 +1812,63 @@ html[lang="ta"] .benefits-panel-heading h3{font-size:clamp(1.05rem,2vw,1.4rem);l
    overflow-x:hidden on html/body turned them into scroll boxes, which stopped position:sticky; clip hides sideways
    overflow the same way without breaking sticky. */
 html,body{overflow-x:clip !important;overflow-y:visible !important}
+
+/* v2.6.13 (18-12-2026) Careers: two ways to apply — Quick apply with CV (one question at a time) / full form */
+.career-application-form.career-mode-is-choose>.career-form-section,.career-application-form.career-mode-is-choose>.career-submit-bar,.career-application-form.career-mode-is-choose>.career-form-status,
+.career-application-form.career-mode-is-cv>.career-form-section,.career-application-form.career-mode-is-cv>.career-submit-bar,.career-application-form.career-mode-is-cv>.career-form-status{display:none!important}
+.career-application-form:not(.career-mode-is-cv) .career-wizard{display:none}
+.career-application-form:not(.career-mode-is-choose) .career-mode-chooser{display:none}
+.career-application-form:not(.career-mode-is-full) .career-mode-switch{display:none}
+.career-mode-title{display:flex;flex-direction:column;gap:2px;margin:0 0 14px}
+.career-mode-title strong{font-size:1.2rem;color:var(--plum)}
+.career-mode-title span{color:var(--muted);font-size:.95rem}
+.career-mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.career-mode-card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(104,18,61,.08)}
+.career-mode-cv{border:2px solid var(--rose);background:linear-gradient(135deg,#fff5fa,#ffe9f3)}
+.career-mode-card h3{margin:0;color:var(--plum)}
+.career-mode-card p{margin:0;color:var(--muted);flex:1}
+.career-mode-icon{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:#fff;box-shadow:0 4px 14px rgba(156,0,64,.12)}
+.career-mode-btn{align-self:flex-start;cursor:pointer}
+.career-mode-chooser.busy .career-mode-cv .career-mode-btn{opacity:.7;pointer-events:none}
+.career-mode-chooser.busy .career-mode-cv .career-mode-icon{animation:careerCvPulse 1s ease-in-out infinite}
+@keyframes careerCvPulse{50%{transform:scale(1.12)}}
+.career-cv-status{margin:14px 0 0;font-weight:600;font-size:.95rem}
+.career-cv-status:empty{display:none}
+.career-cv-status.ok{color:#137a3a}.career-cv-status.warn{color:#9a5b00}.career-cv-status.error{color:#b3002d}
+.career-link-btn{background:none;border:0;padding:0;color:var(--magenta);font-weight:700;text-decoration:underline;cursor:pointer;font:inherit}
+.career-mode-switch{margin:0 0 16px;padding:10px 16px;border-radius:14px;background:var(--pale);color:var(--muted);font-size:.95rem}
+.career-wizard{display:grid;gap:14px}
+.career-wiz-found details{background:#f1fbf4;border:1px solid #bfe5cb;border-radius:16px;padding:12px 16px}
+.career-wiz-found summary{cursor:pointer;color:#137a3a}
+.career-wiz-found dl,.career-wiz-summary{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin:12px 0 4px}
+.career-wiz-found dl div,.career-wiz-summary div{display:flex;flex-direction:column;border-bottom:1px dashed var(--line);padding:4px 0}
+.career-wiz-found dt,.career-wiz-summary dt{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.career-wiz-found dd,.career-wiz-summary dd{margin:0;font-weight:600;color:var(--ink);word-break:break-word}
+.career-wiz-found-head{margin:12px 2px 0;font-weight:700;color:var(--plum)}
+.career-wiz-tick{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#137a3a;color:#fff;font-size:13px}
+.career-wiz-card{background:#fff;border:2px solid var(--rose);border-radius:22px;padding:22px;box-shadow:0 14px 40px rgba(104,18,61,.12)}
+.career-wiz-progress{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;font-size:.85rem;color:var(--muted);font-weight:600}
+.career-wiz-bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.career-wiz-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--magenta),var(--rose));transition:width .3s}
+.career-wiz-q{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.career-wiz-q>span{font-size:1.25rem;font-weight:700;color:var(--plum)}
+.career-wiz-q small{color:var(--muted);font-weight:400;font-size:.9rem}
+.career-wiz-input{display:grid;gap:10px}
+.career-wiz-field{width:100%;font-size:1.05rem;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff}
+.career-wiz-field:focus{outline:none;border-color:var(--rose);box-shadow:0 0 0 3px rgba(224,58,124,.15)}
+.career-wiz-choices{display:flex;gap:12px;flex-wrap:wrap}
+.career-wiz-checks{display:flex;gap:10px;flex-wrap:wrap}
+.career-wiz-checks label{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer}
+.career-wiz-checks input{accent-color:var(--magenta);width:18px;height:18px}
+.career-wiz-error{color:#b3002d;font-weight:600;margin:10px 0 0;min-height:1.2em}
+.career-wiz-actions{display:flex;align-items:center;gap:12px;margin-top:10px}
+.career-wiz-spacer{flex:1}
+.career-wiz-small{font-size:.9rem;color:var(--muted);margin:6px 0 0}
+.career-wiz-foot{font-size:.9rem;color:var(--muted);margin:0;text-align:center}
+.career-wiz-decl{margin-top:12px}
+.career-wiz-done{padding:16px;border-radius:16px;background:#f1fbf4;color:#137a3a;font-weight:600}
+.career-application-form .career-cv-filled{background:#ffe3f0!important;border-color:#e03a7c!important;box-shadow:0 0 0 3px rgba(224,58,124,.15)!important}
+label.career-cv-filled,div.career-cv-filled{border-radius:12px}
+@media(max-width:700px){.career-mode-grid{grid-template-columns:1fr}.career-wiz-found dl,.career-wiz-summary{grid-template-columns:1fr}.career-mode-btn{align-self:stretch;text-align:center}.career-wiz-card{padding:18px}}
+.career-latin-note{margin:0 0 16px;padding:12px 16px;border-radius:14px;background:#fff8e6;border:1px solid #f3d27a;color:#6b4a00;font-weight:600}
+.career-application-form:not(.career-mode-is-full) .career-latin-note{display:none}
