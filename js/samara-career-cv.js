@@ -442,7 +442,7 @@
           <span class="career-mode-icon" aria-hidden="true">📝</span>
           <h3>${esc(t("manTitle"))}</h3>
           <p>${esc(t("manText"))}</p>
-          <button type="button" class="btn btn-secondary career-mode-btn" data-mode="full">${esc(t("manBtn"))}</button>
+          <button type="button" class="btn btn-primary career-mode-btn" data-mode="full">${esc(t("manBtn"))}</button>
         </div>
       </div>
       <p class="career-cv-status" aria-live="polite"></p>`;
