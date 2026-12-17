@@ -421,6 +421,38 @@
   form.insertBefore(switchBar, form.firstElementChild);
   form.insertBefore(chooser, form.firstElementChild);
   form.insertBefore(langToggle, form.firstElementChild);
+
+  /* ---------- How to fill this form (EN / TA), collapsible, just above the form ---------- */
+  const HOWTO = {
+    en: { title: "How to fill this form — 6 easy steps", ready: "Keep ready: your CV (if you have one), a passport-size photo, an ID proof (Aadhaar / PAN / Voter ID / Driving Licence) and certificates (optional).",
+      steps: [
+        "Choose the language above: <b>English</b> or <b>தமிழ்</b>.",
+        "Choose how to apply. <b>Quick apply with my CV</b>: tap <b>Upload my CV</b> — your details fill in automatically in about 10–20 seconds; then answer only the missing questions, one at a time (optional ones can be skipped). Or <b>Fill the form myself</b>: tap <b>Open the application form</b> and fill every section.",
+        "Type names, addresses and institution names in <b>English letters</b>, as in your certificates.",
+        "Upload your <b>photo</b> and <b>ID proof</b> when asked.",
+        "Check your details, tick the <b>declaration</b> and tap <b>Submit application</b>.",
+        "Note down the <b>Application ID</b> shown after submitting. Samara HR will contact you on the mobile number you gave.",
+      ], foot: "" },
+    ta: { title: "இந்தப் படிவத்தை நிரப்புவது எப்படி — 6 எளிய படிகள்", ready: "தயாராக வைத்திருங்கள்: உங்கள் CV (இருந்தால்), பாஸ்போர்ட் அளவு புகைப்படம், அடையாளச் சான்று (Aadhaar / PAN / வாக்காளர் அட்டை / Driving Licence), சான்றிதழ்கள் (விருப்பம்).",
+      steps: [
+        "மேலே மொழியைத் தேர்ந்தெடுங்கள்: <b>English</b> அல்லது <b>தமிழ்</b>.",
+        "எப்படி விண்ணப்பிப்பது என்று தேர்ந்தெடுங்கள். <b>என் CV மூலம் விரைவாக விண்ணப்பிக்க</b>: <b>CV-ஐ பதிவேற்ற</b> என்பதைத் தொடுங்கள் — சுமார் 10–20 விநாடிகளில் உங்கள் விவரங்கள் தானாக நிரப்பப்படும்; பிறகு விடுபட்ட கேள்விகளுக்கு மட்டும் ஒவ்வொன்றாகப் பதில் அளியுங்கள் (விருப்பக் கேள்விகளைத் தவிர்க்கலாம்). அல்லது <b>நானே படிவத்தை நிரப்புகிறேன்</b>: <b>விண்ணப்பப் படிவத்தைத் திறக்க</b> என்பதைத் தொட்டு எல்லாப் பகுதிகளையும் நிரப்புங்கள்.",
+        "பெயர், முகவரி, கல்வி நிறுவனப் பெயர்களை <b>ஆங்கில எழுத்துகளில்</b>, சான்றிதழ்களில் உள்ளபடி எழுதுங்கள்.",
+        "கேட்கும்போது உங்கள் <b>புகைப்படம்</b> மற்றும் <b>அடையாளச் சான்றைப்</b> பதிவேற்றுங்கள்.",
+        "விவரங்களைச் சரிபார்த்து, <b>உறுதிமொழியை</b> டிக் செய்து, <b>விண்ணப்பத்தைச் சமர்ப்பிக்க</b> என்பதைத் தொடுங்கள்.",
+        "சமர்ப்பித்த பிறகு வரும் <b>விண்ணப்ப எண்ணை (Application ID)</b> குறித்து வைத்துக்கொள்ளுங்கள். நீங்கள் கொடுத்த மொபைல் எண்ணில் சமரா HR உங்களைத் தொடர்புகொள்ளும்.",
+      ], foot: "" },
+  };
+  const howto = document.createElement("details");
+  howto.className = "career-howto";
+  langToggle.after(howto);
+  function renderHowto() {
+    const H = HOWTO[lang()] || HOWTO.en;
+    const open = howto.open;
+    howto.innerHTML = `<summary>📋 ${esc(H.title)}</summary><div class="career-howto-body"><p class="career-howto-ready">${esc(H.ready)}</p>
+      <ol>${H.steps.map((x) => `<li>${x}</li>`).join("")}</ol>${H.foot ? `<p class="career-howto-foot">${esc(H.foot)}</p>` : ""}</div>`;
+    howto.open = open;
+  }
   form.querySelector(".career-form-section")?.before(latinNote);
 
   // Chooser markup is rebuilt on language change; the file input is created once and moved in.
@@ -866,6 +898,7 @@
     });
     translateForm();
     renderChooser();
+    renderHowto();
     if (form.classList.contains("career-mode-is-cv") && path.length && path[pos] !== "__done") {
       // Re-draw the current question in the new language, keeping what was typed / chosen.
       const proxy = body.querySelector(".career-wiz-field:not(.career-wiz-idtype)");
