@@ -1883,3 +1883,38 @@ label.career-cv-filled,div.career-cv-filled{border-radius:12px}
 .career-howto-ready{margin:0 0 8px;color:var(--muted)}
 .career-howto ol{margin:0;padding-left:22px;display:grid;gap:6px;color:var(--ink)}
 .career-howto-foot{margin:10px 0 0;color:#137a3a;font-weight:600}
+/* Careers: phone-friendly documents (selfie, scan with camera) + bigger touch targets */
+.career-mode-actions{display:flex;flex-wrap:wrap;gap:10px}
+.career-upload-card .career-media-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;position:relative;z-index:2}
+.career-media-actions .btn{min-height:46px;padding:10px 16px;font-size:.95rem}
+.career-card-preview{grid-column:1/-1;position:relative;z-index:2}
+.career-card-preview:empty{display:none}
+.career-file-thumb{display:inline-grid;place-items:center;width:64px;height:64px;margin-top:10px;border-radius:12px;object-fit:cover;border:1px solid var(--line);background:#fff;font-size:1.8rem}
+.career-wiz-media{display:grid;gap:10px}
+.career-wiz-picked{display:flex;align-items:center;gap:12px;font-weight:600;color:#137a3a;word-break:break-all}
+.career-wiz-picked .career-file-thumb{margin:0}
+.career-scan-sheet{position:fixed;inset:0;z-index:100000;background:rgba(40,10,25,.55);display:flex;align-items:flex-end;justify-content:center}
+.career-scan-sheet[hidden]{display:none}
+.career-scan-panel{width:min(560px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
+.career-scan-panel strong{font-size:1.15rem;color:var(--plum)}
+.career-scan-panel p{margin:0;color:var(--muted)}
+.career-scan-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px}
+.career-scan-thumbs:empty{display:none}
+.career-scan-thumbs figure{margin:0;position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#f7f2f5}
+.career-scan-thumbs img{display:block;width:100%;height:120px;object-fit:cover}
+.career-scan-thumbs figcaption{position:absolute;left:6px;bottom:6px;background:#fff;border-radius:999px;padding:1px 8px;font-weight:800;font-size:.8rem;color:var(--plum)}
+.career-scan-thumbs button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-weight:800}
+.career-scan-actions{display:grid;gap:10px}
+.career-scan-actions .btn{min-height:50px;font-size:1rem}
+.career-scan-busy{font-weight:700;color:var(--magenta)!important}
+html.career-scan-open,html.career-scan-open body{overflow:hidden}
+@media(max-width:700px){
+  .career-wiz-card .btn,.career-mode-btn{min-height:50px;font-size:1rem}
+  .career-wiz-actions{flex-wrap:wrap}
+  .career-wiz-actions .career-wiz-next{flex:1 1 55%}
+  .career-wiz-field{font-size:16px}
+  .career-mode-actions .btn{flex:1 1 100%}
+  .career-media-actions .btn{flex:1 1 100%}
+  .career-upload-card{padding:16px}
+  .career-file-name{white-space:normal}
+}

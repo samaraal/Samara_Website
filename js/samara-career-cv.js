@@ -466,7 +466,8 @@
           <span class="career-mode-icon" aria-hidden="true">⚡</span>
           <h3>${esc(t("cvTitle"))}</h3>
           <p>${t("cvText")}</p>
-          <label class="btn btn-primary career-mode-btn"><span>${esc(busy ? t("cvBusy") : t("cvBtn"))}</span></label>
+          <div class="career-mode-actions"><label class="btn btn-primary career-mode-btn"><span>${esc(busy ? t("cvBusy") : t("cvBtn"))}</span></label>
+          ${IS_TOUCH && !busy ? `<button type="button" class="btn btn-secondary career-mode-btn career-cv-scan">${esc(tc("scanCv"))}</button>` : ""}</div>
         </div>
         <div class="career-mode-card career-mode-manual">
           <span class="career-mode-icon" aria-hidden="true">📝</span>
@@ -477,6 +478,7 @@
       </div>
       <p class="career-cv-status" aria-live="polite"></p>`;
     chooser.querySelector(".career-mode-cv label").prepend(cvInput);
+    chooser.querySelector(".career-cv-scan")?.addEventListener("click", () => openScanner("cv", (file) => handleCvFile(file)));
     chooser.classList.toggle("busy", busy);
     switchBar.innerHTML = `<span>${esc(t("switchText"))}</span> ${linkBtn("choose", t("switchBtn"))}`;
     latinNote.textContent = UI.ta.latinNote;
@@ -614,9 +616,12 @@
       return true;
     } catch (_) { return false; }
   }
-  cvInput.addEventListener("change", async () => {
+  cvInput.addEventListener("change", () => {
     const file = cvInput.files && cvInput.files[0];
     cvInput.value = "";
+    if (file) handleCvFile(file);
+  });
+  async function handleCvFile(file) {
     if (!file) return;
     if (file.size > 8 * 1024 * 1024) { say("tooBig", "error"); return; }
     attachResume(file);
@@ -635,7 +640,7 @@
       console.warn("CV auto-fill:", e);
       busy = false; renderChooser(); say("readFail", "error");
     }
-  });
+  }
 
   /* ---------- One-question-at-a-time wizard ---------- */
   let path = [], pos = -1, answeredSame = false, answeredLangs = false, extraMsg = "";
@@ -733,10 +738,8 @@
       proxy.innerHTML = real.innerHTML;
       proxy.value = keep?.value ?? real.value;
     } else if (real.type === "file") {
-      proxy = document.createElement("input");
-      proxy.type = "file"; proxy.accept = real.accept;
-      if (keep?.files) proxy.files = keep.files;
-      if (real.files && real.files[0]) holder.insertAdjacentHTML("beforeend", `<p class="career-wiz-small">${esc(t("selected"))} ${esc(real.files[0].name)}</p>`);
+      holder.appendChild(mediaPicker(real, () => { setErr(""); render(); }));
+      return;
     } else {
       proxy = document.createElement(real.tagName === "TEXTAREA" ? "textarea" : "input");
       if (real.tagName !== "TEXTAREA") proxy.type = real.type || "text";
@@ -791,6 +794,11 @@
     if (skip) return true;
     const proxy = body.querySelector(".career-wiz-field:not(.career-wiz-idtype)");
     const real = el(s.name);
+    if (real && real.type === "file") {
+      const err = validate(s, "", null);
+      if (err) { setErr(err); return false; }
+      return true;
+    }
     if (!proxy || !real) return true;
     if (real.type === "file") {
       const file = proxy.files && proxy.files[0];
@@ -882,6 +890,203 @@
     }, 0);
   });
 
+
+  /* =====================================================================
+     4d. Phone-friendly documents: selfie, scan with camera (several pages → one PDF), auto-shrink photos.
+     ===================================================================== */
+  const IS_TOUCH = (() => { try { return matchMedia("(pointer: coarse)").matches || "ontouchstart" in window; } catch (_) { return false; } })();
+  const CAM_TXT = {
+    en: { takeSelfie: "📷 Take selfie", gallery: "🖼️ Choose photo", scanCam: "📷 Scan with camera", chooseFile: "📁 Choose file",
+      scanTitle: "Scan document", scanHint: "Take a clear photo of each page — flat, in good light, all four corners visible.",
+      addPageFirst: "📷 Take photo of page 1", addPage: "📷 Add next page", usePages: "✓ Done — use {n} page(s)", cancel: "Cancel",
+      removePage: "Remove", preparing: "Preparing…", scanCv: "📷 Scan my CV with camera", pagesN: "{n} page(s) scanned", change: "Change",
+      selfieTip: "Face the camera, plain background, good light." },
+    ta: { takeSelfie: "📷 செல்ஃபி எடுக்க", gallery: "🖼️ புகைப்படம் தேர்வு", scanCam: "📷 கேமராவில் ஸ்கேன் செய்ய", chooseFile: "📁 கோப்பைத் தேர்ந்தெடுக்க",
+      scanTitle: "ஆவணத்தை ஸ்கேன் செய்யுங்கள்", scanHint: "ஒவ்வொரு பக்கத்தையும் தெளிவாகப் புகைப்படம் எடுங்கள் — தட்டையாக, நல்ல வெளிச்சத்தில், நான்கு மூலைகளும் தெரியும்படி.",
+      addPageFirst: "📷 பக்கம் 1-ஐப் புகைப்படம் எடுக்க", addPage: "📷 அடுத்த பக்கம்", usePages: "✓ முடிந்தது — {n} பக்கம் பயன்படுத்து", cancel: "ரத்து",
+      removePage: "நீக்கு", preparing: "தயாராகிறது…", scanCv: "📷 கேமராவில் CV-ஐ ஸ்கேன் செய்ய", pagesN: "{n} பக்கம் ஸ்கேன் செய்யப்பட்டது", change: "மாற்று",
+      selfieTip: "கேமராவைப் பார்த்து, வெற்றுப் பின்னணியில், நல்ல வெளிச்சத்தில்." },
+  };
+  function tc(key, vars) {
+    let x = (CAM_TXT[lang()] || CAM_TXT.en)[key] ?? CAM_TXT.en[key] ?? key;
+    if (vars) Object.keys(vars).forEach((k) => { x = x.split("{" + k + "}").join(vars[k]); });
+    return x;
+  }
+  const isPhotoField = (input) => input && input.name === "photo";
+
+  // Shrink a camera photo (keeps EXIF orientation) → JPEG. Documents get a little extra contrast.
+  async function shrinkImage(file, maxSide, quality, docMode) {
+    let bmp;
+    try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+    catch (_) {
+      bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
+    }
+    const w0 = bmp.width, h0 = bmp.height, k = Math.min(1, maxSide / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+    if (docMode && "filter" in ctx) ctx.filter = "contrast(1.18) brightness(1.06)";
+    ctx.drawImage(bmp, 0, 0, w, h);
+    const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", quality));
+    return { blob, w, h };
+  }
+  // Tiny PDF writer: one JPEG per A4 page (no library needed).
+  async function jpegsToPdf(pages) {
+    const enc = new TextEncoder(); const parts = []; const offs = []; let len = 0;
+    const put = (x) => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const obj = (n, body) => { offs[n] = len; put(`${n} 0 obj\n`); body(); put("\nendobj\n"); };
+    put("%PDF-1.4\n"); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+    const n = pages.length, kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ");
+    obj(1, () => put("<< /Type /Catalog /Pages 2 0 R >>"));
+    obj(2, () => put(`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`));
+    for (let i = 0; i < n; i++) {
+      const p = pages[i], pg = 3 + i * 3, ct = pg + 1, im = pg + 2;
+      const W = 595, H = 842, sc = Math.min((W - 24) / p.w, (H - 24) / p.h);
+      const dw = (p.w * sc).toFixed(2), dh = (p.h * sc).toFixed(2), x = ((W - p.w * sc) / 2).toFixed(2), y = ((H - p.h * sc) / 2).toFixed(2);
+      const bytes = new Uint8Array(await p.blob.arrayBuffer());
+      const content = `q ${dw} 0 0 ${dh} ${x} ${y} cm /Im0 Do Q`;
+      obj(pg, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`));
+      obj(ct, () => { put(`<< /Length ${content.length} >>\nstream\n`); put(content); put("\nendstream"); });
+      obj(im, () => { put(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`); put(bytes); put("\nendstream"); });
+    }
+    const total = 3 + n * 3, xref = len;
+    put(`xref\n0 ${total}\n0000000000 65535 f \n`);
+    for (let i = 1; i < total; i++) put(String(offs[i]).padStart(10, "0") + " 00000 n \n");
+    put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+    return new Blob(parts, { type: "application/pdf" });
+  }
+  function putFile(input, file) {
+    try { const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files; input.dispatchEvent(new Event("change", { bubbles: true })); return true; }
+    catch (_) { return false; }
+  }
+  // One hidden camera input per facing mode, created once.
+  function cameraInput(facing) {
+    const i = document.createElement("input");
+    i.type = "file"; i.accept = "image/*"; i.setAttribute("capture", facing); i.hidden = true;
+    document.body.appendChild(i);
+    return i;
+  }
+  const camBack = cameraInput("environment"), camFront = cameraInput("user");
+  function pickWith(inp) {
+    return new Promise((res) => {
+      const done = () => { inp.removeEventListener("change", done); const f = inp.files && inp.files[0]; inp.value = ""; res(f || null); };
+      inp.addEventListener("change", done);
+      inp.click();
+    });
+  }
+  async function takeSelfie(input, after) {
+    const f = await pickWith(camFront);
+    if (!f) return;
+    const { blob } = await shrinkImage(f, 1200, 0.85, false);
+    putFile(input, new File([blob], "selfie-photo.jpg", { type: "image/jpeg" }));
+    after && after();
+  }
+
+  // Bottom sheet: take one or more pages → one PDF (or a single JPEG for one page).
+  const sheet = document.createElement("div");
+  sheet.className = "career-scan-sheet"; sheet.hidden = true;
+  document.body.appendChild(sheet);
+  let scanPages = [], scanDone = null, scanName = "document";
+  function renderSheet(busyMsg) {
+    sheet.innerHTML = `<div class="career-scan-panel" role="dialog" aria-modal="true">
+      <strong>${esc(tc("scanTitle"))}</strong><p>${esc(tc("scanHint"))}</p>
+      <div class="career-scan-thumbs">${scanPages.map((p, i) => `<figure><img src="${p.url}" alt=""><figcaption>${i + 1}</figcaption><button type="button" data-rm="${i}" aria-label="${esc(tc("removePage"))}">✕</button></figure>`).join("")}</div>
+      ${busyMsg ? `<p class="career-scan-busy">${esc(busyMsg)}</p>` : `<div class="career-scan-actions">
+        <button type="button" class="btn btn-primary career-scan-add">${esc(scanPages.length ? tc("addPage") : tc("addPageFirst"))}</button>
+        ${scanPages.length ? `<button type="button" class="btn btn-primary career-scan-use">${esc(tc("usePages", { n: scanPages.length }))}</button>` : ""}
+        <button type="button" class="btn btn-secondary career-scan-cancel">${esc(tc("cancel"))}</button></div>`}
+    </div>`;
+    sheet.querySelector(".career-scan-add")?.addEventListener("click", addScanPage);
+    sheet.querySelector(".career-scan-use")?.addEventListener("click", finishScan);
+    sheet.querySelector(".career-scan-cancel")?.addEventListener("click", closeScanner);
+    sheet.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => { const i = +b.dataset.rm; URL.revokeObjectURL(scanPages[i].url); scanPages.splice(i, 1); renderSheet(); }));
+  }
+  function openScanner(name, onDone) {
+    scanPages = []; scanDone = onDone; scanName = name || "document";
+    sheet.hidden = false; document.documentElement.classList.add("career-scan-open");
+    renderSheet();
+    addScanPage();
+  }
+  function closeScanner() {
+    scanPages.forEach((p) => URL.revokeObjectURL(p.url)); scanPages = [];
+    sheet.hidden = true; document.documentElement.classList.remove("career-scan-open");
+  }
+  async function addScanPage() {
+    const f = await pickWith(camBack);
+    if (!f) { if (!scanPages.length) closeScanner(); return; }
+    renderSheet(tc("preparing"));
+    try {
+      const pg = await shrinkImage(f, 1800, 0.8, true);
+      pg.url = URL.createObjectURL(pg.blob);
+      scanPages.push(pg);
+    } catch (e) { console.warn("scan page", e); }
+    renderSheet();
+  }
+  async function finishScan() {
+    if (!scanPages.length) return;
+    renderSheet(tc("preparing"));
+    const stamp = new Date().toISOString().slice(0, 10);
+    let file;
+    if (scanPages.length === 1) file = new File([scanPages[0].blob], `${scanName}-scan-${stamp}.jpg`, { type: "image/jpeg" });
+    else file = new File([await jpegsToPdf(scanPages)], `${scanName}-scan-${stamp}.pdf`, { type: "application/pdf" });
+    const cb = scanDone; closeScanner();
+    cb && cb(file);
+  }
+
+  // Buttons on each upload card (full form) and in the quick-apply document questions.
+  function mediaButtons(input, after) {
+    const box = document.createElement("div");
+    box.className = "career-media-actions";
+    const photo = isPhotoField(input);
+    const draw = () => {
+      box.innerHTML = (IS_TOUCH ? `<button type="button" class="btn btn-primary" data-act="cam">${esc(photo ? tc("takeSelfie") : tc("scanCam"))}</button>` : "")
+        + `<button type="button" class="btn btn-secondary" data-act="file">${esc(photo ? tc("gallery") : tc("chooseFile"))}</button>`;
+    };
+    draw(); box._redraw = draw;
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      if (b.dataset.act === "file") { input.click(); return; }
+      if (photo) takeSelfie(input, after);
+      else openScanner(input.name.replace(/_/g, "-"), (file) => { putFile(input, file); after && after(); });
+    });
+    return box;
+  }
+  function filePreview(input) {
+    const f = input.files && input.files[0];
+    if (!f) return "";
+    if (/^image\//.test(f.type)) return `<img class="career-file-thumb" src="${URL.createObjectURL(f)}" alt="">`;
+    return `<span class="career-file-thumb career-file-doc">📄</span>`;
+  }
+  function mediaPicker(input, after) {
+    const wrap = document.createElement("div");
+    wrap.className = "career-wiz-media";
+    const f = input.files && input.files[0];
+    wrap.innerHTML = f ? `<div class="career-wiz-picked">${filePreview(input)}<span>${esc(t("selected"))} ${esc(f.name)}</span></div>` : "";
+    if (isPhotoField(input) && IS_TOUCH) wrap.insertAdjacentHTML("beforeend", `<p class="career-wiz-small">${esc(tc("selfieTip"))}</p>`);
+    wrap.appendChild(mediaButtons(input, after));
+    const onPick = () => { input.removeEventListener("change", onPick); if (wrap.isConnected) after && after(); };
+    input.addEventListener("change", onPick);
+    return wrap;
+  }
+  const cardButtons = [];
+  form.querySelectorAll(".career-upload-card").forEach((card) => {
+    const input = card.querySelector('input[type="file"]');
+    if (!input) return;
+    const btns = mediaButtons(input, null);
+    card.appendChild(btns); cardButtons.push(btns);
+    const prev = document.createElement("span"); prev.className = "career-card-preview"; card.appendChild(prev);
+    input.addEventListener("change", () => { prev.innerHTML = filePreview(input); });
+  });
+  function renderCameraTexts() { cardButtons.forEach((b) => b._redraw && b._redraw()); }
+
+  // Phone keyboards: number pad for mobile numbers / PIN; name / email hints for autofill.
+  ["mobile", "emergency_contact", "reference_contact"].forEach((n) => { const f = el(n); if (f) { f.type = "tel"; f.inputMode = "numeric"; f.autocomplete = n === "mobile" ? "tel-national" : "off"; } });
+  ["current_pincode", "permanent_pincode", "current_salary", "expected_salary"].forEach((n) => { const f = el(n); if (f) f.inputMode = "numeric"; });
+  if (el("current_pincode")) el("current_pincode").autocomplete = "postal-code";
+
   /* =====================================================================
      5. Language switching (English | தமிழ் bar in js/app.js sets <html lang>)
      ===================================================================== */
@@ -896,6 +1101,7 @@
     });
     translateForm();
     renderChooser();
+    if (typeof renderCameraTexts === "function") renderCameraTexts();
     renderHowto();
     if (form.classList.contains("career-mode-is-cv") && path.length && path[pos] !== "__done") {
       // Re-draw the current question in the new language, keeping what was typed / chosen.
