@@ -1,4 +1,5 @@
-/* Samara Website v2.6.13 (18-12-2026) — Careers: two ways to apply, in English or Tamil.
+/* Samara Website v2.6.14 (18-12-2026) — adds the English | தமிழ் switch above the form.
+   v2.6.13 (18-12-2026) — Careers: two ways to apply, in English or Tamil.
    1. "Quick apply with my CV": the CV is read by the Supabase Edge Function career-cv-autofill (Gemini);
       everything found is filled into the application form, then ONLY the missing details are asked,
       one question at a time, then photo / ID proof and the declaration.
@@ -306,7 +307,7 @@
   /* =====================================================================
      3. Full-form translator (display only; values pinned to English)
      ===================================================================== */
-  const SKIP_UI = ".career-mode-chooser,.career-wizard,.career-mode-switch,.career-latin-note,script,style";
+  const SKIP_UI = ".career-lang-toggle,.career-mode-chooser,.career-wizard,.career-mode-switch,.career-latin-note,script,style";
   const origText = new WeakMap();
   let translating = false;
   function pinOptionValues(root) {
@@ -395,9 +396,31 @@
   const latinNote = document.createElement("p");
   latinNote.className = "career-latin-note";
   latinNote.hidden = true;
+  // v2.6.14: English | தமிழ் switch right above the application (all three views). It works the
+  // site's own language bar, so the whole page and the remembered choice stay in step.
+  const langToggle = document.createElement("div");
+  langToggle.className = "career-lang-toggle";
+  langToggle.innerHTML = `<span class="career-lang-label">Language / மொழி</span>
+    <div class="samara-language-switch" role="group" aria-label="Choose language">
+      <button type="button" data-samara-language="en">English</button>
+      <button type="button" data-samara-language="ta">தமிழ்</button>
+    </div>`;
+  langToggle.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-samara-language]");
+    if (!b) return;
+    e.preventDefault();
+    const want = b.dataset.samaraLanguage;
+    const siteBtn = document.querySelector(`#samara-language-bar [data-samara-language="${want}"]`);
+    if (siteBtn) siteBtn.click();
+    else {
+      try { localStorage.setItem("samara_website_language", want); } catch (_) {}
+      document.documentElement.lang = want === "ta" ? "ta" : "en-IN";
+    }
+  });
   form.insertBefore(wizard, form.firstElementChild);
   form.insertBefore(switchBar, form.firstElementChild);
   form.insertBefore(chooser, form.firstElementChild);
+  form.insertBefore(langToggle, form.firstElementChild);
   form.querySelector(".career-form-section")?.before(latinNote);
 
   // Chooser markup is rebuilt on language change; the file input is created once and moved in.
@@ -837,6 +860,10 @@
     const now = lang();
     if (now === lastLang) return;
     lastLang = now;
+    langToggle.querySelectorAll("[data-samara-language]").forEach((b) => {
+      const on = b.dataset.samaraLanguage === now;
+      b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
     translateForm();
     renderChooser();
     if (form.classList.contains("career-mode-is-cv") && path.length && path[pos] !== "__done") {

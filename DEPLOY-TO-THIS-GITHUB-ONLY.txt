@@ -1,6 +1,8 @@
-Samara Website v2.6.13 (samaraassistedliving.com) — upload ONLY to GitHub repo: Samara_Website
+Samara Website v2.6.14 (samaraassistedliving.com) — upload ONLY to GitHub repo: Samara_Website
 
 What changed (18-12-2026):
+ - v2.6.14: English | தமிழ் switch just above the application form (choice screen, questions and full form);
+   it works the site's own language bar, so the whole page and the remembered choice stay in step.
  - Careers page: TWO ways to apply, chosen at the top of the application:
    (1) "Quick apply with my CV" — the CV (PDF / Word .docx / photo) is read by the Supabase Edge Function
        career-cv-autofill (Gemini, same GEMINI_API_KEY as the ERP); everything found is filled into the form,
