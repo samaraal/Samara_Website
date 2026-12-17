@@ -443,15 +443,13 @@
         "சமர்ப்பித்த பிறகு வரும் <b>விண்ணப்ப எண்ணை (Application ID)</b> குறித்து வைத்துக்கொள்ளுங்கள். நீங்கள் கொடுத்த மொபைல் எண்ணில் சமரா HR உங்களைத் தொடர்புகொள்ளும்.",
       ], foot: "" },
   };
-  const howto = document.createElement("details");
+  const howto = document.createElement("div"); // always shown in full (Admin, 18-12-2026)
   howto.className = "career-howto";
   langToggle.after(howto);
   function renderHowto() {
     const H = HOWTO[lang()] || HOWTO.en;
-    const open = howto.open;
-    howto.innerHTML = `<summary>📋 ${esc(H.title)}</summary><div class="career-howto-body"><p class="career-howto-ready">${esc(H.ready)}</p>
+    howto.innerHTML = `<div class="career-howto-title">📋 ${esc(H.title)}</div><div class="career-howto-body"><p class="career-howto-ready">${esc(H.ready)}</p>
       <ol>${H.steps.map((x) => `<li>${x}</li>`).join("")}</ol>${H.foot ? `<p class="career-howto-foot">${esc(H.foot)}</p>` : ""}</div>`;
-    howto.open = open;
   }
   form.querySelector(".career-form-section")?.before(latinNote);
 

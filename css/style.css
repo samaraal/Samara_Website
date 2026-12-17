@@ -1878,10 +1878,7 @@ label.career-cv-filled,div.career-cv-filled{border-radius:12px}
 @media(max-width:640px){.career-lang-toggle{justify-content:center}}
 /* Careers: How to fill this form (collapsible box above the application) */
 .career-howto{margin:0 0 16px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 6px 18px rgba(104,18,61,.06)}
-.career-howto>summary{cursor:pointer;padding:14px 18px;font-weight:800;color:var(--plum);list-style:none}
-.career-howto>summary::-webkit-details-marker{display:none}
-.career-howto>summary::after{content:"＋";float:right;color:var(--magenta)}
-.career-howto[open]>summary::after{content:"－"}
+.career-howto-title{padding:14px 18px 8px;font-weight:800;color:var(--plum)}
 .career-howto-body{padding:0 18px 16px}
 .career-howto-ready{margin:0 0 8px;color:var(--muted)}
 .career-howto ol{margin:0;padding-left:22px;display:grid;gap:6px;color:var(--ink)}
