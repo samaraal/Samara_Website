@@ -1,4 +1,6 @@
-/* Samara Website v2.6.19 (20-12-2026) — "Fill the form myself" is now step by step: only the current part is open;
+/* Samara Website v2.6.20 (20-12-2026) — fix: "Proceed with your Application" did nothing while a saved draft was waiting
+   ("Continue your application?"); it now takes the applicant to that box (highlighted) with a note.
+   v2.6.19 (20-12-2026) — "Fill the form myself" is now step by step: only the current part is open;
    "Next →" checks that part's required fields and opens the next one; Submit appears after the last part.
    v2.6.18 (20-12-2026) — "Proceed with your Application" button under the verified-mobile bar.
    v2.6.17 (20-12-2026) — fix: the OTP code box was wiped every second during the 30-s resend countdown.
@@ -1049,11 +1051,11 @@
     en: { title: "Step 1 — Verify your mobile number", intro: "Enter your 10-digit WhatsApp mobile number. We'll send a 6-digit code on WhatsApp. The application opens after the number is verified.",
       label: "Mobile number (WhatsApp)", ph: "10-digit mobile number",
       noWa: "No WhatsApp on this number, or the code doesn't come? Please call Samara HR on <a href=\"tel:+917339121616\">73391 21616</a> to apply.",
-      done: "Mobile number verified", change: "Change number", next: "Now choose how you'd like to apply ↓", proceed: "Proceed with your Application" },
+      done: "Mobile number verified", change: "Change number", next: "Now choose how you'd like to apply ↓", proceed: "Proceed with your Application", draftFirst: "You have a saved application on this device — tap Continue or Start fresh in the box above." },
     ta: { title: "படி 1 — உங்கள் மொபைல் எண்ணை உறுதிசெய்யுங்கள்", intro: "உங்கள் 10 இலக்க WhatsApp மொபைல் எண்ணை உள்ளிடுங்கள். WhatsApp-இல் 6 இலக்க code அனுப்புவோம். எண் உறுதியான பிறகுதான் விண்ணப்பம் திறக்கும்.",
       label: "மொபைல் எண் (WhatsApp)", ph: "10 இலக்க மொபைல் எண்",
       noWa: "இந்த எண்ணில் WhatsApp இல்லையா, அல்லது code வரவில்லையா? விண்ணப்பிக்க சமரா HR-ஐ <a href=\"tel:+917339121616\">73391 21616</a> என்ற எண்ணில் அழையுங்கள்.",
-      done: "மொபைல் எண் உறுதிசெய்யப்பட்டது", change: "எண்ணை மாற்று", next: "இப்போது எப்படி விண்ணப்பிப்பது என்று தேர்ந்தெடுங்கள் ↓", proceed: "உங்கள் விண்ணப்பத்தைத் தொடருங்கள்" },
+      done: "மொபைல் எண் உறுதிசெய்யப்பட்டது", change: "எண்ணை மாற்று", next: "இப்போது எப்படி விண்ணப்பிப்பது என்று தேர்ந்தெடுங்கள் ↓", proceed: "உங்கள் விண்ணப்பத்தைத் தொடருங்கள்", draftFirst: "இந்தச் சாதனத்தில் சேமித்த விண்ணப்பம் உள்ளது — மேலே உள்ள பெட்டியில் தொடரவும் அல்லது புதிதாகத் தொடங்கவும் என்பதைத் தொடுங்கள்." },
   };
   const tg = (k) => (GATE_TXT[lang()] || GATE_TXT.en)[k] ?? GATE_TXT.en[k];
   var gateOn = false, gatePending = "choose";
@@ -1076,7 +1078,8 @@
     if (ok) {
       gate.innerHTML = `<p class="career-gate-done">✓ ${esc(tg("done"))}: <b>${esc(prettyNum(mobile10()))}</b>
         <button type="button" class="career-link-btn career-gate-change">${esc(tg("change"))}</button></p>
-        <div><button type="button" class="btn btn-primary career-gate-proceed">${esc(tg("proceed"))} →</button></div>`;
+        <div><button type="button" class="btn btn-primary career-gate-proceed">${esc(tg("proceed"))} →</button></div>
+        ${form.classList.contains("career-draft-pending") ? `<p class="career-wiz-small career-gate-draftnote">${esc(tg("draftFirst"))}</p>` : ""}`;
       gate.querySelector(".career-gate-change").addEventListener("click", gateChange);
       gate.querySelector(".career-gate-proceed").addEventListener("click", gateProceed);
       return;
@@ -1106,6 +1109,12 @@
   }
   // v2.6.18: "Proceed with your Application" under the verified bar — takes the applicant to where they are in the application.
   function gateProceed() {
+    // A saved draft is waiting ("Continue your application?") — the application stays hidden until it is answered.
+    if (form.classList.contains("career-draft-pending") && typeof banner !== "undefined" && !banner.hidden) {
+      banner.scrollIntoView({ behavior: "smooth", block: "center" });
+      banner.classList.remove("career-draft-attn"); void banner.offsetWidth; banner.classList.add("career-draft-attn");
+      return;
+    }
     if (form.classList.contains("career-mode-is-gate")) setMode(gatePending && gatePending !== "gate" ? gatePending : "choose");
     const target = form.classList.contains("career-mode-is-cv") ? wizard
       : form.classList.contains("career-mode-is-full") ? (latinNote.hidden ? form.querySelector(".career-form-section") : latinNote)
@@ -1275,12 +1284,12 @@
   banner.hidden = true;
   langToggle.after(banner);
   function renderDraftBanner() {
-    if (!draftPending) { banner.hidden = true; form.classList.remove("career-draft-pending"); return; }
+    if (!draftPending) { banner.hidden = true; form.classList.remove("career-draft-pending"); if (gateOn) renderGate(); return; }
     const when = new Date(draftPending.savedAt).toLocaleString(lang() === "ta" ? "ta-IN" : "en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
     banner.innerHTML = `<strong>${esc(t("draftTitle"))}</strong><p>${esc(t("draftText", { when }))}</p>
       <div class="career-otp-row"><button type="button" class="btn btn-primary career-draft-continue">${esc(t("draftContinue"))}</button>
       <button type="button" class="btn btn-secondary career-draft-fresh">${esc(t("draftFresh"))}</button></div>`;
-    banner.hidden = false; form.classList.add("career-draft-pending");
+    banner.hidden = false; form.classList.add("career-draft-pending"); if (gateOn) renderGate();
     banner.querySelector(".career-draft-continue").addEventListener("click", () => restoreDraft(draftPending));
     banner.querySelector(".career-draft-fresh").addEventListener("click", () => { draftPending = null; clearDraft(); draftReady = true; renderDraftBanner(); });
   }
