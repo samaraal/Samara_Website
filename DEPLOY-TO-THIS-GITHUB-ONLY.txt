@@ -1,6 +1,12 @@
-Samara Website v2.6.14 (samaraassistedliving.com) — upload ONLY to GitHub repo: Samara_Website
+Samara Website v2.6.15 (samaraassistedliving.com) — upload ONLY to GitHub repo: Samara_Website
 
 What changed (18-12-2026):
+ - v2.6.15: WhatsApp OTP check of the applicant's mobile (Edge Function career-mobile-otp + ERP SQL 584; Meta
+   AUTHENTICATION template samara_otp_code). Quick apply asks it right after the mobile number; the full form has
+   it under the contact details. Optional — "continue without verifying" still submits; HR sees
+   "✓ WhatsApp verified" / "Mobile not verified" in ERP 2.24.57.
+   Auto-save & resume: everything typed, the wizard position and uploaded files are saved on the applicant's
+   own device (7 days); "Continue your application?" appears when they come back; cleared after submitting.
  - v2.6.14: English | தமிழ் switch just above the application form (choice screen, questions and full form);
    it works the site's own language bar, so the whole page and the remembered choice stay in step.
  - Careers page: TWO ways to apply, chosen at the top of the application:

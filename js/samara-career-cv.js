@@ -1,4 +1,6 @@
-/* Samara Website v2.6.14 (18-12-2026) — adds the English | தமிழ் switch above the form.
+/* Samara Website v2.6.15 (18-12-2026) — WhatsApp OTP check of the mobile number (Edge Function
+   career-mobile-otp, SQL 584; not verified = still allowed, HR sees a tag) + auto-save & resume on this device.
+   v2.6.14 (18-12-2026) — adds the English | தமிழ் switch above the form.
    v2.6.13 (18-12-2026) — Careers: two ways to apply, in English or Tamil.
    1. "Quick apply with my CV": the CV is read by the Supabase Edge Function career-cv-autofill (Gemini);
       everything found is filled into the application form, then ONLY the missing details are asked,
@@ -203,6 +205,23 @@
       sName: "Name", sMobile: "Mobile", sEmail: "Email", sFor: "Applying for", sQual: "Qualification",
       sExp: "Experience", sAddr: "Current address", sDocs: "Documents",
       latinNote: "",
+      otpTitle: "Confirm your mobile number", otpIntro: "We'll send a 6-digit code to your WhatsApp {num}.",
+      otpSend: "Send code on WhatsApp", otpSending: "Sending…", otpEnter: "Enter the 6-digit code sent to WhatsApp {num}",
+      otpVerify: "Verify", otpVerifying: "Checking…", otpResendIn: "Resend code in {s} s", otpResend: "Resend code",
+      otpChange: "Change number", otpSkip: "No code / no WhatsApp? Continue without verifying",
+      otpDone: "✓ Mobile number verified on WhatsApp", otpOptional: "Optional — helps Samara HR reach you quickly.",
+      otpNeedMobile: "Enter your 10-digit mobile number above to verify it on WhatsApp.",
+      otpErr_too_many: "Too many codes requested. Please try again after 15 minutes.",
+      otpErr_wrong_code: "This code is not correct. Please check and try again.",
+      otpErr_expired: "This code has expired. Please send a new one.", otpErr_used: "This code has expired. Please send a new one.",
+      otpErr_not_found: "This code has expired. Please send a new one.",
+      otpErr_too_many_attempts: "Too many wrong tries. Please send a new code.",
+      otpErr_send_failed: "We couldn't send a code to this WhatsApp number. Check the number, or continue without verifying.",
+      otpErr_bad_mobile: "Please enter a valid 10-digit mobile number.", otpErr_bad_code: "Enter the 6-digit code.",
+      otpErr_generic: "Something went wrong. Please try again.",
+      draftTitle: "Continue your application?", draftText: "You started an application on this device on {when}. Continue where you left off, or start fresh.",
+      draftContinue: "Continue", draftFresh: "Start fresh",
+      autosaveNote: "Your progress is saved automatically on this device for 7 days.",
     },
     ta: {
       chooseTitle: "எப்படி விண்ணப்பிக்க விரும்புகிறீர்கள்?", chooseSub: "ஏதாவது ஒன்றைத் தேர்ந்தெடுங்கள் — இரண்டுமே சமரா HR-க்கு ஒரே மாதிரி வந்து சேரும்.",
@@ -235,6 +254,23 @@
       submit: "விண்ணப்பத்தைச் சமர்ப்பிக்க", submitting: "சமர்ப்பிக்கப்படுகிறது…",
       sName: "பெயர்", sMobile: "மொபைல்", sEmail: "Email", sFor: "விண்ணப்பிக்கும் பணி", sQual: "கல்வித் தகுதி",
       sExp: "அனுபவம்", sAddr: "தற்போதைய முகவரி", sDocs: "ஆவணங்கள்",
+      otpTitle: "உங்கள் மொபைல் எண்ணை உறுதிசெய்யுங்கள்", otpIntro: "உங்கள் WhatsApp எண் {num}-க்கு 6 இலக்க code அனுப்புவோம்.",
+      otpSend: "WhatsApp-இல் code அனுப்பு", otpSending: "அனுப்பப்படுகிறது…", otpEnter: "WhatsApp {num}-க்கு வந்த 6 இலக்க code-ஐ உள்ளிடுங்கள்",
+      otpVerify: "உறுதிசெய்", otpVerifying: "சரிபார்க்கிறோம்…", otpResendIn: "{s} விநாடிகளில் மீண்டும் அனுப்பலாம்", otpResend: "code-ஐ மீண்டும் அனுப்பு",
+      otpChange: "எண்ணை மாற்று", otpSkip: "code வரவில்லையா / WhatsApp இல்லையா? உறுதிசெய்யாமல் தொடரவும்",
+      otpDone: "✓ மொபைல் எண் WhatsApp மூலம் உறுதிசெய்யப்பட்டது", otpOptional: "விருப்பம் — சமரா HR உங்களை எளிதில் தொடர்புகொள்ள உதவும்.",
+      otpNeedMobile: "WhatsApp-இல் உறுதிசெய்ய, மேலே உங்கள் 10 இலக்க மொபைல் எண்ணை உள்ளிடுங்கள்.",
+      otpErr_too_many: "அதிக முறை code கேட்கப்பட்டது. 15 நிமிடம் கழித்து முயற்சிக்கவும்.",
+      otpErr_wrong_code: "இந்த code தவறு. சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+      otpErr_expired: "இந்த code காலாவதியாகிவிட்டது. புதிய code அனுப்புங்கள்.", otpErr_used: "இந்த code காலாவதியாகிவிட்டது. புதிய code அனுப்புங்கள்.",
+      otpErr_not_found: "இந்த code காலாவதியாகிவிட்டது. புதிய code அனுப்புங்கள்.",
+      otpErr_too_many_attempts: "பல முறை தவறாக உள்ளிடப்பட்டது. புதிய code அனுப்புங்கள்.",
+      otpErr_send_failed: "இந்த WhatsApp எண்ணுக்கு code அனுப்ப முடியவில்லை. எண்ணைச் சரிபார்க்கவும், அல்லது உறுதிசெய்யாமல் தொடரவும்.",
+      otpErr_bad_mobile: "சரியான 10 இலக்க மொபைல் எண்ணை உள்ளிடுங்கள்.", otpErr_bad_code: "6 இலக்க code-ஐ உள்ளிடுங்கள்.",
+      otpErr_generic: "ஏதோ தவறு நடந்தது. மீண்டும் முயற்சிக்கவும்.",
+      draftTitle: "உங்கள் விண்ணப்பத்தைத் தொடரவா?", draftText: "இந்தச் சாதனத்தில் {when} அன்று விண்ணப்பத்தைத் தொடங்கினீர்கள். விட்ட இடத்திலிருந்து தொடரலாம், அல்லது புதிதாகத் தொடங்கலாம்.",
+      draftContinue: "தொடரவும்", draftFresh: "புதிதாகத் தொடங்கு",
+      autosaveNote: "நீங்கள் நிரப்புவது இந்தச் சாதனத்தில் 7 நாட்கள் தானாகச் சேமிக்கப்படும்.",
       latinNote: "பெயர், முகவரி, கல்வி நிறுவனம் போன்ற விவரங்களை ஆங்கில எழுத்துகளில் (சான்றிதழ்களில் உள்ளபடி) எழுதுங்கள்.",
     },
   };
@@ -259,6 +295,7 @@
     { name: "father_guardian_name", l: ["Father / Mother / Guardian name", "தந்தை / தாய் / பாதுகாவலர் பெயர்"], h: ["In English letters", "ஆங்கில எழுத்துகளில்"], check: LATIN },
     { name: "dob", l: ["Date of birth", "பிறந்த தேதி"], optional: true },
     { name: "mobile", l: ["Your mobile number", "உங்கள் மொபைல் எண்"], h: ["10-digit mobile number", "10 இலக்க மொபைல் எண்"], check: "mobile" },
+    { special: "verify_mobile", l: ["Confirm your mobile number", "உங்கள் மொபைல் எண்ணை உறுதிசெய்யுங்கள்"] },
     { name: "emergency_contact", l: ["Father / Mother / Guardian mobile number", "தந்தை / தாய் / பாதுகாவலர் மொபைல் எண்"], h: ["Must be different from your own number", "உங்கள் எண்ணிலிருந்து வேறாக இருக்க வேண்டும்"], check: "mobile" },
     { name: "email", l: ["Email ID", "Email ID"], check: "email" },
     { name: "blood_group", l: ["Blood group", "இரத்த வகை"], optional: true },
@@ -424,24 +461,26 @@
 
   /* ---------- How to fill this form (EN / TA), collapsible, just above the form ---------- */
   const HOWTO = {
-    en: { title: "How to fill this form — 6 easy steps", ready: "Keep ready: your CV (if you have one), a passport-size photo, an ID proof (Aadhaar / PAN / Voter ID / Driving Licence) and certificates (optional).",
+    en: { title: "How to fill this form — 7 easy steps", ready: "Keep ready: your CV (if you have one), a passport-size photo, an ID proof (Aadhaar / PAN / Voter ID / Driving Licence) and certificates (optional).",
       steps: [
         "Choose the language above: <b>English</b> or <b>தமிழ்</b>.",
         "Choose how to apply. <b>Quick apply with my CV</b>: tap <b>Upload my CV</b> — your details fill in automatically in about 10–20 seconds; then answer only the missing questions, one at a time (optional ones can be skipped). Or <b>Fill the form myself</b>: tap <b>Open the application form</b> and fill every section.",
+        "Confirm your mobile number with the 6-digit code sent to your <b>WhatsApp</b> (optional — you can continue without it).",
         "Type names, addresses and institution names in <b>English letters</b>, as in your certificates.",
         "Upload your <b>photo</b> and <b>ID proof</b> when asked.",
         "Check your details, tick the <b>declaration</b> and tap <b>Submit application</b>.",
         "Note down the <b>Application ID</b> shown after submitting. Samara HR will contact you on the mobile number you gave.",
-      ], foot: "" },
-    ta: { title: "இந்தப் படிவத்தை நிரப்புவது எப்படி — 6 எளிய படிகள்", ready: "தயாராக வைத்திருங்கள்: உங்கள் CV (இருந்தால்), பாஸ்போர்ட் அளவு புகைப்படம், அடையாளச் சான்று (Aadhaar / PAN / வாக்காளர் அட்டை / Driving Licence), சான்றிதழ்கள் (விருப்பம்).",
+      ], foot: "Interrupted? Your progress is saved on this phone / computer for 7 days — open this page again and tap Continue." },
+    ta: { title: "இந்தப் படிவத்தை நிரப்புவது எப்படி — 7 எளிய படிகள்", ready: "தயாராக வைத்திருங்கள்: உங்கள் CV (இருந்தால்), பாஸ்போர்ட் அளவு புகைப்படம், அடையாளச் சான்று (Aadhaar / PAN / வாக்காளர் அட்டை / Driving Licence), சான்றிதழ்கள் (விருப்பம்).",
       steps: [
         "மேலே மொழியைத் தேர்ந்தெடுங்கள்: <b>English</b> அல்லது <b>தமிழ்</b>.",
         "எப்படி விண்ணப்பிப்பது என்று தேர்ந்தெடுங்கள். <b>என் CV மூலம் விரைவாக விண்ணப்பிக்க</b>: <b>CV-ஐ பதிவேற்ற</b> என்பதைத் தொடுங்கள் — சுமார் 10–20 விநாடிகளில் உங்கள் விவரங்கள் தானாக நிரப்பப்படும்; பிறகு விடுபட்ட கேள்விகளுக்கு மட்டும் ஒவ்வொன்றாகப் பதில் அளியுங்கள் (விருப்பக் கேள்விகளைத் தவிர்க்கலாம்). அல்லது <b>நானே படிவத்தை நிரப்புகிறேன்</b>: <b>விண்ணப்பப் படிவத்தைத் திறக்க</b> என்பதைத் தொட்டு எல்லாப் பகுதிகளையும் நிரப்புங்கள்.",
+        "உங்கள் <b>WhatsApp</b>-க்கு வரும் 6 இலக்க code மூலம் மொபைல் எண்ணை உறுதிசெய்யுங்கள் (விருப்பம் — இல்லாமலும் தொடரலாம்).",
         "பெயர், முகவரி, கல்வி நிறுவனப் பெயர்களை <b>ஆங்கில எழுத்துகளில்</b>, சான்றிதழ்களில் உள்ளபடி எழுதுங்கள்.",
         "கேட்கும்போது உங்கள் <b>புகைப்படம்</b> மற்றும் <b>அடையாளச் சான்றைப்</b> பதிவேற்றுங்கள்.",
         "விவரங்களைச் சரிபார்த்து, <b>உறுதிமொழியை</b> டிக் செய்து, <b>விண்ணப்பத்தைச் சமர்ப்பிக்க</b> என்பதைத் தொடுங்கள்.",
         "சமர்ப்பித்த பிறகு வரும் <b>விண்ணப்ப எண்ணை (Application ID)</b> குறித்து வைத்துக்கொள்ளுங்கள். நீங்கள் கொடுத்த மொபைல் எண்ணில் சமரா HR உங்களைத் தொடர்புகொள்ளும்.",
-      ], foot: "" },
+      ], foot: "இடையில் நின்றுவிட்டதா? நிரப்பியவை இந்த ஃபோன் / கணினியில் 7 நாட்கள் சேமிக்கப்படும் — இந்தப் பக்கத்தை மீண்டும் திறந்து தொடரவும் என்பதைத் தொடுங்கள்." },
   };
   const howto = document.createElement("div"); // always shown in full (Admin, 18-12-2026)
   howto.className = "career-howto";
@@ -476,7 +515,8 @@
           <button type="button" class="btn btn-primary career-mode-btn" data-mode="full">${esc(t("manBtn"))}</button>
         </div>
       </div>
-      <p class="career-cv-status" aria-live="polite"></p>`;
+      <p class="career-cv-status" aria-live="polite"></p>
+      <p class="career-autosave-note">💾 ${esc(t("autosaveNote"))}</p>`;
     chooser.querySelector(".career-mode-cv label").prepend(cvInput);
     chooser.querySelector(".career-cv-scan")?.addEventListener("click", () => openScanner("cv", (file) => handleCvFile(file)));
     chooser.classList.toggle("busy", busy);
@@ -498,6 +538,7 @@
     form.classList.remove("career-mode-is-choose", "career-mode-is-cv", "career-mode-is-full");
     form.classList.add("career-mode-is-" + mode);
     if (mode === "full") form.querySelectorAll(".reveal").forEach((n) => n.classList.add("visible"));
+    if (typeof scheduleSave === "function") scheduleSave();
   }
   setMode("choose");
   form.addEventListener("click", (e) => {
@@ -660,6 +701,7 @@
   }
   function needs(s) {
     if (s.when && !s.when()) return false;
+    if (s.special === "verify_mobile") return !otp.skipped && /^[6-9]\d{9}$/.test(mobile10()) && !verifiedFor(mobile10());
     if (s.special === "same_address") return !answeredSame && !permanentFromCv && notSame();
     if (s.special === "languages") return !answeredLangs && !languages().length;
     const f = el(s.name);
@@ -706,6 +748,7 @@
     wizard.querySelector(".career-wiz-progress span").textContent = fin ? t("last") : t("progress", { i: pos + 1, n: total });
     wizard.querySelector(".career-wiz-bar i").style.width = fin ? "100%" : Math.round((pos / Math.max(total, 1)) * 100) + "%";
     btnBack.style.visibility = pos > 0 ? "visible" : "hidden";
+    if (typeof scheduleSave === "function") scheduleSave();
     if (fin) return renderFinal(keep);
     const s = STEPS.find((x) => stepKey(x) === key);
     btnSkip.hidden = !s.optional;
@@ -714,6 +757,12 @@
     const help = stepHelp(s);
     body.innerHTML = `<label class="career-wiz-q"><span>${esc(stepLabel(s))}${s.optional ? ` <small>${esc(t("optional"))}</small>` : ""}</span>${help ? `<small>${esc(help)}</small>` : ""}</label><div class="career-wiz-input"></div>`;
     const holder = body.querySelector(".career-wiz-input");
+    if (s.special === "verify_mobile") {
+      btnSkip.hidden = true;
+      btnNext.hidden = !verifiedFor(mobile10());
+      otpWidget(holder, { wizard: true, keepCode: keep?.value });
+      return;
+    }
     if (s.special === "same_address") {
       holder.innerHTML = `<div class="career-wiz-choices"><button type="button" class="btn btn-secondary" data-same="yes">${esc(t("sameYes"))}</button><button type="button" class="btn btn-secondary" data-same="no">${esc(t("sameNo"))}</button></div>`;
       holder.querySelectorAll("[data-same]").forEach((b) => b.addEventListener("click", () => {
@@ -887,9 +936,249 @@
       form.querySelectorAll(".career-cv-filled").forEach((n) => n.classList.remove("career-cv-filled"));
       btnNext.disabled = false;
       if (!form.classList.contains("career-mode-is-cv")) setMode("choose");
+      clearDraft();
+      otpReset();
+      renderInlineOtp();
     }, 0);
   });
 
+
+  /* =====================================================================
+     4b. WhatsApp OTP check of the mobile number (both ways of applying)
+     ===================================================================== */
+  const OTP_ENDPOINT = (cfg.supabaseUrl || "https://askalabwtlrnoodinayq.supabase.co") + "/functions/v1/career-mobile-otp";
+  const otp = { mobile: "", challengeId: "", token: "", verified: false, skipped: false, sentAt: 0, busy: "", errKey: "" };
+  const mobile10 = () => String(el("mobile")?.value || "").replace(/\D/g, "").slice(-10);
+  const verifiedFor = (m) => otp.verified && !!m && otp.mobile === m;
+  const prettyNum = (m) => "+91 " + m.slice(0, 5) + " " + m.slice(5);
+  function otpReset() { Object.assign(otp, { mobile: "", challengeId: "", token: "", verified: false, skipped: false, sentAt: 0, busy: "", errKey: "" }); }
+  async function otpApi(action, data) {
+    const r = await fetch(OTP_ENDPOINT, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, cfg.supabasePublishableKey ? { apikey: cfg.supabasePublishableKey } : {}), body: JSON.stringify(Object.assign({ action }, data)) });
+    return r.json().catch(() => ({ ok: false, error: "generic" }));
+  }
+  const otpHosts = new Set();
+  function rerenderOtp() { otpHosts.forEach((h) => { if (h.isConnected) otpWidget(h, h._otpOpts || {}); else otpHosts.delete(h); }); }
+  async function otpSend() {
+    const m = mobile10();
+    if (!/^[6-9]\d{9}$/.test(m)) { otp.errKey = "otpErr_bad_mobile"; return rerenderOtp(); }
+    otp.busy = "send"; otp.errKey = ""; rerenderOtp();
+    try {
+      const j = await otpApi("send_otp", { mobile: m });
+      if (j.ok) Object.assign(otp, { mobile: m, challengeId: j.challenge_id, sentAt: Date.now(), verified: false, token: "" });
+      else otp.errKey = "otpErr_" + (UI.en["otpErr_" + j.error] ? j.error : "generic");
+    } catch (_) { otp.errKey = "otpErr_generic"; }
+    otp.busy = ""; rerenderOtp(); scheduleSave();
+    setTimeout(() => document.querySelector(".career-otp-code")?.focus({ preventScroll: true }), 60);
+  }
+  async function otpVerify(code, onDone) {
+    code = String(code || "").replace(/\D/g, "");
+    if (code.length !== 6) { otp.errKey = "otpErr_bad_code"; return rerenderOtp(); }
+    otp.busy = "verify"; otp.errKey = ""; rerenderOtp();
+    try {
+      const j = await otpApi("verify_otp", { mobile: otp.mobile, challenge_id: otp.challengeId, code });
+      if (j.ok) { otp.verified = true; otp.token = j.verification_token; otp.skipped = false; }
+      else otp.errKey = "otpErr_" + (UI.en["otpErr_" + j.error] ? j.error : "generic");
+    } catch (_) { otp.errKey = "otpErr_generic"; }
+    otp.busy = ""; rerenderOtp(); scheduleSave();
+    if (otp.verified && onDone) setTimeout(onDone, 700);
+  }
+  let otpTimer = 0;
+  function otpWidget(host, opts) {
+    host._otpOpts = opts; otpHosts.add(host);
+    const m = mobile10();
+    const valid = /^[6-9]\d{9}$/.test(m);
+    const sent = otp.challengeId && otp.mobile === m;
+    const wait = Math.max(0, 30 - Math.floor((Date.now() - otp.sentAt) / 1000));
+    let html;
+    if (!valid) html = `<p class="career-wiz-small">${esc(t("otpNeedMobile"))}</p>`;
+    else if (verifiedFor(m)) html = `<p class="career-otp-done">${esc(t("otpDone"))} <span>${esc(prettyNum(m))}</span></p>`;
+    else if (!sent) html = `<p class="career-otp-intro">${esc(t("otpIntro", { num: prettyNum(m) }))}</p>
+      <div class="career-otp-row"><button type="button" class="btn btn-primary career-otp-send" ${otp.busy ? "disabled" : ""}>${esc(otp.busy === "send" ? t("otpSending") : t("otpSend"))}</button></div>`;
+    else html = `<p class="career-otp-intro">${esc(t("otpEnter", { num: prettyNum(m) }))}</p>
+      <div class="career-otp-row"><input class="career-wiz-field career-otp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" value="${esc(opts.keepCode || "")}">
+      <button type="button" class="btn btn-primary career-otp-verify" ${otp.busy ? "disabled" : ""}>${esc(otp.busy === "verify" ? t("otpVerifying") : t("otpVerify"))}</button></div>
+      <p class="career-wiz-small">${wait > 0 ? esc(t("otpResendIn", { s: wait })) : `<button type="button" class="career-link-btn career-otp-resend">${esc(t("otpResend"))}</button>`}</p>`;
+    const err = otp.errKey ? `<p class="career-wiz-error">${esc(t(otp.errKey))}</p>` : "";
+    const skip = valid && !verifiedFor(m) && opts.wizard ? `<p class="career-wiz-small"><button type="button" class="career-link-btn career-otp-skip">${esc(t("otpSkip"))}</button></p>` : "";
+    const optional = !opts.wizard && valid && !verifiedFor(m) ? `<p class="career-wiz-small">${esc(t("otpOptional"))}</p>` : "";
+    host.innerHTML = (opts.wizard ? "" : `<strong class="career-otp-title">${esc(t("otpTitle"))}</strong>`) + html + err + optional + skip;
+    const onDone = opts.wizard ? () => { if (path[pos] === "verify_mobile") goNext(); } : null;
+    host.querySelector(".career-otp-send")?.addEventListener("click", otpSend);
+    host.querySelector(".career-otp-resend")?.addEventListener("click", otpSend);
+    const codeIn = host.querySelector(".career-otp-code");
+    host.querySelector(".career-otp-verify")?.addEventListener("click", () => otpVerify(codeIn?.value, onDone));
+    codeIn?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); otpVerify(codeIn.value, onDone); } });
+    codeIn?.addEventListener("input", () => { if (codeIn.value.replace(/\D/g, "").length === 6) otpVerify(codeIn.value, onDone); });
+    host.querySelector(".career-otp-skip")?.addEventListener("click", () => { otp.skipped = true; otp.errKey = ""; scheduleSave(); goNext(); });
+    if (opts.wizard && verifiedFor(m)) btnNext.hidden = false;
+    clearTimeout(otpTimer);
+    if (sent && wait > 0) otpTimer = setTimeout(() => rerenderOtp(), 1000);
+  }
+  // Full form: the same check under the contact details.
+  const inlineOtp = document.createElement("div");
+  inlineOtp.className = "career-otp-inline";
+  el("email")?.closest("label")?.after(inlineOtp);
+  function renderInlineOtp() { otpWidget(inlineOtp, { wizard: false }); }
+  el("mobile")?.addEventListener("input", () => {
+    const m = mobile10();
+    if (otp.mobile && otp.mobile !== m) { otp.verified = false; otp.token = ""; otp.challengeId = ""; }
+    otp.errKey = ""; otp.skipped = false;
+    renderInlineOtp();
+  });
+  // After the application is saved: attach the verification to it (HR then sees "✓ WhatsApp verified").
+  if (mainStatus) new MutationObserver(() => {
+    if (!mainStatus.classList.contains("success") || !otp.token || mainStatus.dataset.otpMarked) return;
+    mainStatus.dataset.otpMarked = "1";
+    let last = {};
+    try { last = JSON.parse(localStorage.getItem("samara_last_career_application") || "{}"); } catch (_) {}
+    const m = String(last.mobile || "").replace(/\D/g, "").slice(-10);
+    if (last.application_id && otp.verified && otp.mobile === m) {
+      const token = otp.token;
+      otpApi("mark_application", { application_id: last.application_id, mobile: m, verification_token: token }).catch(() => {});
+    }
+  }).observe(mainStatus, { childList: true, subtree: true, attributes: true });
+  form.addEventListener("submit", () => { if (mainStatus) delete mainStatus.dataset.otpMarked; }, true);
+
+  /* =====================================================================
+     4c. Auto-save & resume on this device (7 days). Typed fields + wizard position in localStorage,
+         uploaded files in IndexedDB. Nothing leaves the device until the applicant submits.
+     ===================================================================== */
+  const DRAFT_KEY = "samara_career_draft_v1";
+  const DRAFT_DAYS = 7;
+  const SKIP_SAVE = new Set(["declaration", "current_address", "permanent_address", "language_selector"]);
+  var draftReady = false, draftPending = null, saveTimer = 0; // var: setMode() may call scheduleSave() before this line runs
+  const idb = () => new Promise((res, rej) => {
+    try {
+      const r = indexedDB.open("samara-career-draft", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("files");
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    } catch (e) { rej(e); }
+  });
+  async function idbDo(mode, fn) {
+    const db = await idb();
+    return new Promise((res, rej) => { const tx = db.transaction("files", mode); const out = fn(tx.objectStore("files")); tx.oncomplete = () => res(out && out.result); tx.onerror = () => rej(tx.error); });
+  }
+  const saveFile = (name, file) => idbDo("readwrite", (st) => file ? st.put(file, name) : st.delete(name)).catch(() => {});
+  async function loadFiles() {
+    try {
+      const db = await idb();
+      return await new Promise((res) => {
+        const out = {}; const tx = db.transaction("files", "readonly"); const st = tx.objectStore("files");
+        const cur = st.openCursor();
+        cur.onsuccess = () => { const c = cur.result; if (c) { out[c.key] = c.value; c.continue(); } };
+        tx.oncomplete = () => res(out); tx.onerror = () => res({});
+      });
+    } catch (_) { return {}; }
+  }
+  function collect() {
+    const values = {};
+    [...form.elements].forEach((f) => {
+      if (!f.name || SKIP_SAVE.has(f.name) || f.type === "file" || f.closest(".career-wizard,.career-mode-chooser,.career-lang-toggle,.career-otp-inline")) return;
+      if (f.type === "checkbox") { (values[f.name] = values[f.name] || []); if (f.checked) values[f.name].push(f.value); return; }
+      if (f.type === "radio") { if (f.checked) values[f.name] = f.value; return; }
+      values[f.name] = f.value;
+    });
+    const mode = ["cv", "full", "choose"].find((m) => form.classList.contains("career-mode-is-" + m)) || "choose";
+    return {
+      v: 1, savedAt: Date.now(), lang: lang(), values, languages: languages(), mode,
+      wizard: { path, pos, answeredSame, answeredLangs, permanentFromCv, found },
+      otp: { mobile: otp.mobile, challengeId: otp.challengeId, token: otp.token, verified: otp.verified, skipped: otp.skipped, sentAt: otp.sentAt },
+    };
+  }
+  function meaningful(d) {
+    if (!d) return false;
+    if (d.mode && d.mode !== "choose") return true;
+    const defaults = { id_card_type: "Aadhaar", current_state: "Tamil Nadu", permanent_state: "Tamil Nadu", notice_period: "Immediate" };
+    return Object.entries(d.values || {}).some(([k, v]) => Array.isArray(v) ? v.length : (String(v || "").trim() && defaults[k] !== v));
+  }
+  function saveNow() {
+    if (!draftReady) return;
+    const d = collect();
+    try {
+      if (meaningful(d) || (d.wizard.path || []).length) localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    } catch (_) {}
+  }
+  function scheduleSave() { if (!draftReady) return; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); }
+  function clearDraft() {
+    try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
+    idbDo("readwrite", (st) => st.clear()).catch(() => {});
+  }
+  // Submitted successfully → forget the draft and stop saving (until a new application is started).
+  if (mainStatus) new MutationObserver(() => {
+    if (!mainStatus.classList.contains("success")) return;
+    clearTimeout(saveTimer); draftReady = false; clearDraft();
+  }).observe(mainStatus, { attributes: true, attributeFilter: ["class"] });
+  const restartDraft = () => { if (!draftPending && !draftReady) { draftReady = true; } };
+  form.addEventListener("click", (e) => { if (e.target.closest("[data-mode]")) restartDraft(); }, true);
+  cvInput.addEventListener("change", restartDraft, true);
+  form.addEventListener("input", scheduleSave);
+  form.addEventListener("change", (e) => {
+    const f = e.target;
+    if (draftReady && f && f.type === "file" && f.name && form.elements[f.name] === f) saveFile(f.name, f.files && f.files[0]);
+    scheduleSave();
+  });
+  window.addEventListener("pagehide", saveNow);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveNow(); });
+
+  const banner = document.createElement("div");
+  banner.className = "career-draft-banner";
+  banner.hidden = true;
+  langToggle.after(banner);
+  function renderDraftBanner() {
+    if (!draftPending) { banner.hidden = true; form.classList.remove("career-draft-pending"); return; }
+    const when = new Date(draftPending.savedAt).toLocaleString(lang() === "ta" ? "ta-IN" : "en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+    banner.innerHTML = `<strong>${esc(t("draftTitle"))}</strong><p>${esc(t("draftText", { when }))}</p>
+      <div class="career-otp-row"><button type="button" class="btn btn-primary career-draft-continue">${esc(t("draftContinue"))}</button>
+      <button type="button" class="btn btn-secondary career-draft-fresh">${esc(t("draftFresh"))}</button></div>`;
+    banner.hidden = false; form.classList.add("career-draft-pending");
+    banner.querySelector(".career-draft-continue").addEventListener("click", () => restoreDraft(draftPending));
+    banner.querySelector(".career-draft-fresh").addEventListener("click", () => { draftPending = null; clearDraft(); draftReady = true; renderDraftBanner(); });
+  }
+  function setField(f, v) {
+    if (!f || f.disabled && f.tagName !== "SELECT") return false;
+    if (f.tagName === "SELECT") { pinOptionValues(f); if (![...f.options].some((o) => o.value === v)) return false; f.disabled = false; }
+    if (f.value === v) return true;
+    f.value = v; fire(f); return true;
+  }
+  async function restoreDraft(d) {
+    draftPending = null; renderDraftBanner();
+    const vals = d.values || {};
+    if (typeof addCareerLanguage === "function" && (d.languages || []).length) { form.dataset.languages = "[]"; d.languages.forEach((l) => addCareerLanguage(l)); }
+    // A few passes so dependent lists fill first (gender → title, department → designation, district → taluk …).
+    for (let pass = 0; pass < 3; pass++) {
+      Object.entries(vals).forEach(([name, v]) => {
+        const list = form.querySelectorAll(`[name="${CSS && CSS.escape ? CSS.escape(name) : name}"]`);
+        if (Array.isArray(v)) list.forEach((b) => { if (b.type === "checkbox" && !b.disabled && b.checked !== v.includes(b.value)) { b.checked = v.includes(b.value); b.dispatchEvent(new Event("change", { bubbles: true })); } });
+        else if (list.length === 1) setField(list[0], v);
+      });
+      if (typeof syncCareerAddress === "function") { syncCareerAddress(form, "current"); syncCareerAddress(form, "permanent"); }
+    }
+    if (vals.other_language && el("other_language")) el("other_language").value = vals.other_language;
+    const files = await loadFiles();
+    Object.entries(files).forEach(([name, file]) => {
+      const f = el(name);
+      if (!f || f.type !== "file" || !(file instanceof Blob)) return;
+      try { const dt = new DataTransfer(); dt.items.add(file instanceof File ? file : new File([file], name)); f.files = dt.files; f.dispatchEvent(new Event("change", { bubbles: true })); } catch (_) {}
+    });
+    Object.assign(otp, d.otp || {}, { busy: "", errKey: "" });
+    if (otp.mobile && otp.mobile !== mobile10()) { otp.verified = false; otp.token = ""; otp.challengeId = ""; }
+    const w = d.wizard || {};
+    path = w.path || []; pos = typeof w.pos === "number" ? w.pos : -1;
+    answeredSame = !!w.answeredSame; answeredLangs = !!w.answeredLangs; permanentFromCv = !!w.permanentFromCv; found = w.found || [];
+    draftReady = true;
+    translateForm(); renderInlineOtp();
+    if (d.mode === "cv" && path.length && path[pos] && path[pos] !== "__done") { renderWizardChrome(); setMode("cv"); render(); wizard.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else if (d.mode === "full") { setMode("full"); form.querySelector(".career-form-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else setMode("choose");
+    saveNow();
+  }
+  (function initDraft() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch (_) {}
+    if (d && Date.now() - (d.savedAt || 0) > DRAFT_DAYS * 864e5) { clearDraft(); d = null; }
+    if (d && meaningful(d)) { draftPending = d; renderDraftBanner(); }
+    else draftReady = true;
+  })();
 
   /* =====================================================================
      4d. Phone-friendly documents: selfie, scan with camera (several pages → one PDF), auto-shrink photos.
@@ -1103,6 +1392,8 @@
     renderChooser();
     if (typeof renderCameraTexts === "function") renderCameraTexts();
     renderHowto();
+    renderInlineOtp();
+    renderDraftBanner();
     if (form.classList.contains("career-mode-is-cv") && path.length && path[pos] !== "__done") {
       // Re-draw the current question in the new language, keeping what was typed / chosen.
       const proxy = body.querySelector(".career-wiz-field:not(.career-wiz-idtype)");

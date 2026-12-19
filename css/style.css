@@ -1876,6 +1876,20 @@ label.career-cv-filled,div.career-cv-filled{border-radius:12px}
 .career-lang-toggle{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 14px}
 .career-lang-label{font-weight:700;color:var(--plum);font-size:.9rem}
 @media(max-width:640px){.career-lang-toggle{justify-content:center}}
+/* v2.6.15 (18-12-2026) Careers: WhatsApp OTP check + auto-save / resume */
+.career-otp-inline{grid-column:1/-1;padding:14px 16px;border-radius:16px;background:#fff8fb;border:1px dashed rgba(176,18,100,.35);display:grid;gap:8px}
+.career-otp-title{color:var(--plum)}
+.career-otp-intro{margin:0;color:var(--ink);font-weight:600}
+.career-otp-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.career-otp-row .career-otp-code{max-width:190px;letter-spacing:.35em;font-size:1.2rem;text-align:center}
+.career-otp-done{margin:0;color:#137a3a;font-weight:700}
+.career-otp-done span{color:var(--muted);font-weight:600;margin-left:6px}
+.career-otp-inline .career-wiz-error{margin:0}
+.career-autosave-note{margin:12px 0 0;font-size:.85rem;color:var(--muted)}
+.career-draft-banner{margin:0 0 16px;padding:16px 18px;border-radius:18px;background:#fff8e6;border:1px solid #f3d27a;display:grid;gap:8px}
+.career-draft-banner strong{color:var(--plum);font-size:1.1rem}
+.career-draft-banner p{margin:0;color:#6b4a00}
+.career-application-form.career-draft-pending .career-mode-chooser,.career-application-form.career-draft-pending>.career-form-section,.career-application-form.career-draft-pending .career-wizard{display:none!important}
 /* Careers: How to fill this form (collapsible box above the application) */
 .career-howto{margin:0 0 16px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 6px 18px rgba(104,18,61,.06)}
 .career-howto-title{padding:14px 18px 8px;font-weight:800;color:var(--plum)}
