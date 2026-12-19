@@ -1950,3 +1950,7 @@ html.career-scan-open,html.career-scan-open body{overflow:hidden}
 .career-gate-done b{color:var(--ink)}
 .career-application-form .career-mobile-locked{background:#f1fbf4!important;border-color:#8fd3a5!important;color:#0d5c2b;cursor:not-allowed}
 @media(max-width:640px){.career-gate{padding:18px}.career-gate-label{max-width:none}}
+/* v2.6.18 (20-12-2026) Careers: "Proceed with your Application" under the verified bar */
+.career-gate.career-gate-ok{gap:10px}
+.career-gate-proceed{cursor:pointer}
+@media(max-width:640px){.career-gate-proceed{width:100%;text-align:center}}

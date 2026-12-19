@@ -1,4 +1,5 @@
-/* Samara Website v2.6.17 (20-12-2026) — fix: the OTP code box was wiped every second during the 30-s resend countdown.
+/* Samara Website v2.6.18 (20-12-2026) — "Proceed with your Application" button under the verified-mobile bar.
+   v2.6.17 (20-12-2026) — fix: the OTP code box was wiped every second during the 30-s resend countdown.
    v2.6.16 (20-12-2026) — mobile OTP is now the COMPULSORY first step: the application (Quick apply / full form)
    opens only after the mobile number is verified on WhatsApp; the verified number is locked in the form ("Change number"
    restarts the check). No WhatsApp → call Samara HR (Admin, 20-12-2026).
@@ -1044,11 +1045,11 @@
     en: { title: "Step 1 — Verify your mobile number", intro: "Enter your 10-digit WhatsApp mobile number. We'll send a 6-digit code on WhatsApp. The application opens after the number is verified.",
       label: "Mobile number (WhatsApp)", ph: "10-digit mobile number",
       noWa: "No WhatsApp on this number, or the code doesn't come? Please call Samara HR on <a href=\"tel:+917339121616\">73391 21616</a> to apply.",
-      done: "Mobile number verified", change: "Change number", next: "Now choose how you'd like to apply ↓" },
+      done: "Mobile number verified", change: "Change number", next: "Now choose how you'd like to apply ↓", proceed: "Proceed with your Application" },
     ta: { title: "படி 1 — உங்கள் மொபைல் எண்ணை உறுதிசெய்யுங்கள்", intro: "உங்கள் 10 இலக்க WhatsApp மொபைல் எண்ணை உள்ளிடுங்கள். WhatsApp-இல் 6 இலக்க code அனுப்புவோம். எண் உறுதியான பிறகுதான் விண்ணப்பம் திறக்கும்.",
       label: "மொபைல் எண் (WhatsApp)", ph: "10 இலக்க மொபைல் எண்",
       noWa: "இந்த எண்ணில் WhatsApp இல்லையா, அல்லது code வரவில்லையா? விண்ணப்பிக்க சமரா HR-ஐ <a href=\"tel:+917339121616\">73391 21616</a> என்ற எண்ணில் அழையுங்கள்.",
-      done: "மொபைல் எண் உறுதிசெய்யப்பட்டது", change: "எண்ணை மாற்று", next: "இப்போது எப்படி விண்ணப்பிப்பது என்று தேர்ந்தெடுங்கள் ↓" },
+      done: "மொபைல் எண் உறுதிசெய்யப்பட்டது", change: "எண்ணை மாற்று", next: "இப்போது எப்படி விண்ணப்பிப்பது என்று தேர்ந்தெடுங்கள் ↓", proceed: "உங்கள் விண்ணப்பத்தைத் தொடருங்கள்" },
   };
   const tg = (k) => (GATE_TXT[lang()] || GATE_TXT.en)[k] ?? GATE_TXT.en[k];
   var gateOn = false, gatePending = "choose";
@@ -1070,8 +1071,10 @@
     gate.classList.toggle("career-gate-ok", ok);
     if (ok) {
       gate.innerHTML = `<p class="career-gate-done">✓ ${esc(tg("done"))}: <b>${esc(prettyNum(mobile10()))}</b>
-        <button type="button" class="career-link-btn career-gate-change">${esc(tg("change"))}</button></p>`;
+        <button type="button" class="career-link-btn career-gate-change">${esc(tg("change"))}</button></p>
+        <div><button type="button" class="btn btn-primary career-gate-proceed">${esc(tg("proceed"))} →</button></div>`;
       gate.querySelector(".career-gate-change").addEventListener("click", gateChange);
+      gate.querySelector(".career-gate-proceed").addEventListener("click", gateProceed);
       return;
     }
     const cur = gate.querySelector(".career-gate-mobile");
@@ -1096,6 +1099,14 @@
     const want = gatePending && gatePending !== "gate" ? gatePending : "choose";
     setMode(want);
     (want === "choose" ? chooser : gate).scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  // v2.6.18: "Proceed with your Application" under the verified bar — takes the applicant to where they are in the application.
+  function gateProceed() {
+    if (form.classList.contains("career-mode-is-gate")) setMode(gatePending && gatePending !== "gate" ? gatePending : "choose");
+    const target = form.classList.contains("career-mode-is-cv") ? wizard
+      : form.classList.contains("career-mode-is-full") ? (latinNote.hidden ? form.querySelector(".career-form-section") : latinNote)
+      : chooser;
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function gateChange() {
     otpReset(); lockMobile(false);
