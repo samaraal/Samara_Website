@@ -1,4 +1,5 @@
-/* Samara Website v2.6.16 (20-12-2026) — mobile OTP is now the COMPULSORY first step: the application (Quick apply / full form)
+/* Samara Website v2.6.17 (20-12-2026) — fix: the OTP code box was wiped every second during the 30-s resend countdown.
+   v2.6.16 (20-12-2026) — mobile OTP is now the COMPULSORY first step: the application (Quick apply / full form)
    opens only after the mobile number is verified on WhatsApp; the verified number is locked in the form ("Change number"
    restarts the check). No WhatsApp → call Samara HR (Admin, 20-12-2026).
    v2.6.15 (18-12-2026) — WhatsApp OTP check of the mobile number (Edge Function
@@ -993,6 +994,10 @@
   let otpTimer = 0;
   function otpWidget(host, opts) {
     host._otpOpts = opts; otpHosts.add(host);
+    // v2.6.17: a redraw keeps the code being typed and the cursor (it used to wipe them every second during the countdown).
+    const prevCode = host.querySelector(".career-otp-code");
+    const keepVal = opts.keepCode || (prevCode ? prevCode.value : "");
+    const hadFocus = !!prevCode && document.activeElement === prevCode;
     const m = mobile10();
     const valid = /^[6-9]\d{9}$/.test(m);
     const sent = otp.challengeId && otp.mobile === m;
@@ -1003,9 +1008,9 @@
     else if (!sent) html = `<p class="career-otp-intro">${esc(t("otpIntro", { num: prettyNum(m) }))}</p>
       <div class="career-otp-row"><button type="button" class="btn btn-primary career-otp-send" ${otp.busy ? "disabled" : ""}>${esc(otp.busy === "send" ? t("otpSending") : t("otpSend"))}</button></div>`;
     else html = `<p class="career-otp-intro">${esc(t("otpEnter", { num: prettyNum(m) }))}</p>
-      <div class="career-otp-row"><input class="career-wiz-field career-otp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" value="${esc(opts.keepCode || "")}">
+      <div class="career-otp-row"><input class="career-wiz-field career-otp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" value="${esc(keepVal)}">
       <button type="button" class="btn btn-primary career-otp-verify" ${otp.busy ? "disabled" : ""}>${esc(otp.busy === "verify" ? t("otpVerifying") : t("otpVerify"))}</button></div>
-      <p class="career-wiz-small">${wait > 0 ? esc(t("otpResendIn", { s: wait })) : `<button type="button" class="career-link-btn career-otp-resend">${esc(t("otpResend"))}</button>`}</p>`;
+      <p class="career-wiz-small">${wait > 0 ? `<span class="career-otp-wait">${esc(t("otpResendIn", { s: wait }))}</span>` : `<button type="button" class="career-link-btn career-otp-resend">${esc(t("otpResend"))}</button>`}</p>`;
     const err = otp.errKey ? `<p class="career-wiz-error">${esc(t(otp.errKey))}</p>` : "";
     const skip = valid && !verifiedFor(m) && opts.wizard ? `<p class="career-wiz-small"><button type="button" class="career-link-btn career-otp-skip">${esc(t("otpSkip"))}</button></p>` : "";
     const optional = !opts.wizard && !opts.gate && valid && !verifiedFor(m) ? `<p class="career-wiz-small">${esc(t("otpOptional"))}</p>` : "";
@@ -1019,8 +1024,14 @@
     codeIn?.addEventListener("input", () => { if (codeIn.value.replace(/\D/g, "").length === 6) otpVerify(codeIn.value, onDone); });
     host.querySelector(".career-otp-skip")?.addEventListener("click", () => { otp.skipped = true; otp.errKey = ""; scheduleSave(); goNext(); });
     if (opts.wizard && verifiedFor(m)) btnNext.hidden = false;
-    clearTimeout(otpTimer);
-    if (sent && wait > 0) otpTimer = setTimeout(() => rerenderOtp(), 1000);
+    if (hadFocus && codeIn) { codeIn.focus(); try { codeIn.setSelectionRange(codeIn.value.length, codeIn.value.length); } catch (_) {} }
+    // Countdown: only the "Resend in … s" text changes each second; the box is redrawn once, when Resend appears.
+    clearInterval(otpTimer);
+    if (sent && wait > 0) otpTimer = setInterval(() => {
+      const w = Math.max(0, 30 - Math.floor((Date.now() - otp.sentAt) / 1000));
+      if (w <= 0) { clearInterval(otpTimer); rerenderOtp(); return; }
+      document.querySelectorAll(".career-otp-wait").forEach((n) => { n.textContent = t("otpResendIn", { s: w }); });
+    }, 1000);
   }
   // Full form: the same check under the contact details.
   const inlineOtp = document.createElement("div");
