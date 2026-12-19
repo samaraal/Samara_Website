@@ -1969,3 +1969,6 @@ html.career-scan-open,html.career-scan-open body{overflow:hidden}
 @keyframes careerDraftAttn{0%,100%{box-shadow:0 0 0 0 rgba(224,58,124,0)}50%{box-shadow:0 0 0 6px rgba(224,58,124,.35);border-color:var(--rose)}}
 .career-gate-draftnote{margin:0;color:#9a5b00;font-weight:600}
 .career-mode-chooser,.career-wizard,.career-application-form>.career-form-section,.career-draft-banner,.career-gate,.career-latin-note{scroll-margin-top:120px}
+/* v2.6.21 (20-12-2026) fix: the "Continue your application?" box stayed on screen after Continue / Start fresh —
+   its display:grid overrode the hidden attribute. Anything marked hidden in the careers form is now really hidden. */
+.career-draft-banner[hidden],.career-application-form [hidden]{display:none!important}

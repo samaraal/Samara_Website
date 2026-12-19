@@ -1,4 +1,5 @@
-/* Samara Website v2.6.20 (20-12-2026) — fix: "Proceed with your Application" did nothing while a saved draft was waiting
+/* Samara Website v2.6.21 (20-12-2026) — CSS fix: Continue / Start fresh box now disappears when tapped.
+   v2.6.20 (20-12-2026) — fix: "Proceed with your Application" did nothing while a saved draft was waiting
    ("Continue your application?"); it now takes the applicant to that box (highlighted) with a note.
    v2.6.19 (20-12-2026) — "Fill the form myself" is now step by step: only the current part is open;
    "Next →" checks that part's required fields and opens the next one; Submit appears after the last part.
