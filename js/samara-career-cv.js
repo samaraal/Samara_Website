@@ -1,4 +1,7 @@
-/* Samara Website v2.6.15 (18-12-2026) — WhatsApp OTP check of the mobile number (Edge Function
+/* Samara Website v2.6.16 (20-12-2026) — mobile OTP is now the COMPULSORY first step: the application (Quick apply / full form)
+   opens only after the mobile number is verified on WhatsApp; the verified number is locked in the form ("Change number"
+   restarts the check). No WhatsApp → call Samara HR (Admin, 20-12-2026).
+   v2.6.15 (18-12-2026) — WhatsApp OTP check of the mobile number (Edge Function
    career-mobile-otp, SQL 584; not verified = still allowed, HR sees a tag) + auto-save & resume on this device.
    v2.6.14 (18-12-2026) — adds the English | தமிழ் switch above the form.
    v2.6.13 (18-12-2026) — Careers: two ways to apply, in English or Tamil.
@@ -464,8 +467,8 @@
     en: { title: "How to fill this form — 7 easy steps", ready: "Keep ready: your CV (if you have one), a passport-size photo, an ID proof (Aadhaar / PAN / Voter ID / Driving Licence) and certificates (optional).",
       steps: [
         "Choose the language above: <b>English</b> or <b>தமிழ்</b>.",
+        "<b>Step 1 — verify your mobile number:</b> enter your WhatsApp number and the 6-digit code sent to your <b>WhatsApp</b>. The application opens after this. (No WhatsApp? Call Samara HR on 73391 21616.)",
         "Choose how to apply. <b>Quick apply with my CV</b>: tap <b>Upload my CV</b> — your details fill in automatically in about 10–20 seconds; then answer only the missing questions, one at a time (optional ones can be skipped). Or <b>Fill the form myself</b>: tap <b>Open the application form</b> and fill every section.",
-        "Confirm your mobile number with the 6-digit code sent to your <b>WhatsApp</b> (optional — you can continue without it).",
         "Type names, addresses and institution names in <b>English letters</b>, as in your certificates.",
         "Upload your <b>photo</b> and <b>ID proof</b> when asked.",
         "Check your details, tick the <b>declaration</b> and tap <b>Submit application</b>.",
@@ -474,8 +477,8 @@
     ta: { title: "இந்தப் படிவத்தை நிரப்புவது எப்படி — 7 எளிய படிகள்", ready: "தயாராக வைத்திருங்கள்: உங்கள் CV (இருந்தால்), பாஸ்போர்ட் அளவு புகைப்படம், அடையாளச் சான்று (Aadhaar / PAN / வாக்காளர் அட்டை / Driving Licence), சான்றிதழ்கள் (விருப்பம்).",
       steps: [
         "மேலே மொழியைத் தேர்ந்தெடுங்கள்: <b>English</b> அல்லது <b>தமிழ்</b>.",
+        "<b>படி 1 — மொபைல் எண்ணை உறுதிசெய்யுங்கள்:</b> உங்கள் WhatsApp எண்ணையும், <b>WhatsApp</b>-க்கு வரும் 6 இலக்க code-ஐயும் உள்ளிடுங்கள். அதன் பிறகுதான் விண்ணப்பம் திறக்கும். (WhatsApp இல்லையா? சமரா HR: 73391 21616.)",
         "எப்படி விண்ணப்பிப்பது என்று தேர்ந்தெடுங்கள். <b>என் CV மூலம் விரைவாக விண்ணப்பிக்க</b>: <b>CV-ஐ பதிவேற்ற</b> என்பதைத் தொடுங்கள் — சுமார் 10–20 விநாடிகளில் உங்கள் விவரங்கள் தானாக நிரப்பப்படும்; பிறகு விடுபட்ட கேள்விகளுக்கு மட்டும் ஒவ்வொன்றாகப் பதில் அளியுங்கள் (விருப்பக் கேள்விகளைத் தவிர்க்கலாம்). அல்லது <b>நானே படிவத்தை நிரப்புகிறேன்</b>: <b>விண்ணப்பப் படிவத்தைத் திறக்க</b> என்பதைத் தொட்டு எல்லாப் பகுதிகளையும் நிரப்புங்கள்.",
-        "உங்கள் <b>WhatsApp</b>-க்கு வரும் 6 இலக்க code மூலம் மொபைல் எண்ணை உறுதிசெய்யுங்கள் (விருப்பம் — இல்லாமலும் தொடரலாம்).",
         "பெயர், முகவரி, கல்வி நிறுவனப் பெயர்களை <b>ஆங்கில எழுத்துகளில்</b>, சான்றிதழ்களில் உள்ளபடி எழுதுங்கள்.",
         "கேட்கும்போது உங்கள் <b>புகைப்படம்</b> மற்றும் <b>அடையாளச் சான்றைப்</b> பதிவேற்றுங்கள்.",
         "விவரங்களைச் சரிபார்த்து, <b>உறுதிமொழியை</b> டிக் செய்து, <b>விண்ணப்பத்தைச் சமர்ப்பிக்க</b> என்பதைத் தொடுங்கள்.",
@@ -535,8 +538,11 @@
   }
 
   function setMode(mode) {
-    form.classList.remove("career-mode-is-choose", "career-mode-is-cv", "career-mode-is-full");
+    // v2.6.16: nothing of the application opens until the mobile number is verified (gate set up in 4b-ii).
+    if (gateOn && mode !== "gate" && !gateOk()) { gatePending = mode; mode = "gate"; }
+    form.classList.remove("career-mode-is-gate", "career-mode-is-choose", "career-mode-is-cv", "career-mode-is-full");
     form.classList.add("career-mode-is-" + mode);
+    if (gateOn) renderGate();
     if (mode === "full") form.querySelectorAll(".reveal").forEach((n) => n.classList.add("visible"));
     if (typeof scheduleSave === "function") scheduleSave();
   }
@@ -939,6 +945,7 @@
       clearDraft();
       otpReset();
       renderInlineOtp();
+      if (gateOn) { lockMobile(false); renderGate(); }
     }, 0);
   });
 
@@ -981,6 +988,7 @@
     } catch (_) { otp.errKey = "otpErr_generic"; }
     otp.busy = ""; rerenderOtp(); scheduleSave();
     if (otp.verified && onDone) setTimeout(onDone, 700);
+    if (otp.verified && gateOn) setTimeout(gateVerified, 600);
   }
   let otpTimer = 0;
   function otpWidget(host, opts) {
@@ -1000,8 +1008,8 @@
       <p class="career-wiz-small">${wait > 0 ? esc(t("otpResendIn", { s: wait })) : `<button type="button" class="career-link-btn career-otp-resend">${esc(t("otpResend"))}</button>`}</p>`;
     const err = otp.errKey ? `<p class="career-wiz-error">${esc(t(otp.errKey))}</p>` : "";
     const skip = valid && !verifiedFor(m) && opts.wizard ? `<p class="career-wiz-small"><button type="button" class="career-link-btn career-otp-skip">${esc(t("otpSkip"))}</button></p>` : "";
-    const optional = !opts.wizard && valid && !verifiedFor(m) ? `<p class="career-wiz-small">${esc(t("otpOptional"))}</p>` : "";
-    host.innerHTML = (opts.wizard ? "" : `<strong class="career-otp-title">${esc(t("otpTitle"))}</strong>`) + html + err + optional + skip;
+    const optional = !opts.wizard && !opts.gate && valid && !verifiedFor(m) ? `<p class="career-wiz-small">${esc(t("otpOptional"))}</p>` : "";
+    host.innerHTML = (opts.wizard || opts.gate ? "" : `<strong class="career-otp-title">${esc(t("otpTitle"))}</strong>`) + html + err + optional + skip;
     const onDone = opts.wizard ? () => { if (path[pos] === "verify_mobile") goNext(); } : null;
     host.querySelector(".career-otp-send")?.addEventListener("click", otpSend);
     host.querySelector(".career-otp-resend")?.addEventListener("click", otpSend);
@@ -1019,6 +1027,74 @@
   inlineOtp.className = "career-otp-inline";
   el("email")?.closest("label")?.after(inlineOtp);
   function renderInlineOtp() { otpWidget(inlineOtp, { wizard: false }); }
+
+  /* ---------- 4b-ii. v2.6.16: Step 1 of every application = verify the mobile number (compulsory) ---------- */
+  const GATE_TXT = {
+    en: { title: "Step 1 — Verify your mobile number", intro: "Enter your 10-digit WhatsApp mobile number. We'll send a 6-digit code on WhatsApp. The application opens after the number is verified.",
+      label: "Mobile number (WhatsApp)", ph: "10-digit mobile number",
+      noWa: "No WhatsApp on this number, or the code doesn't come? Please call Samara HR on <a href=\"tel:+917339121616\">73391 21616</a> to apply.",
+      done: "Mobile number verified", change: "Change number", next: "Now choose how you'd like to apply ↓" },
+    ta: { title: "படி 1 — உங்கள் மொபைல் எண்ணை உறுதிசெய்யுங்கள்", intro: "உங்கள் 10 இலக்க WhatsApp மொபைல் எண்ணை உள்ளிடுங்கள். WhatsApp-இல் 6 இலக்க code அனுப்புவோம். எண் உறுதியான பிறகுதான் விண்ணப்பம் திறக்கும்.",
+      label: "மொபைல் எண் (WhatsApp)", ph: "10 இலக்க மொபைல் எண்",
+      noWa: "இந்த எண்ணில் WhatsApp இல்லையா, அல்லது code வரவில்லையா? விண்ணப்பிக்க சமரா HR-ஐ <a href=\"tel:+917339121616\">73391 21616</a> என்ற எண்ணில் அழையுங்கள்.",
+      done: "மொபைல் எண் உறுதிசெய்யப்பட்டது", change: "எண்ணை மாற்று", next: "இப்போது எப்படி விண்ணப்பிப்பது என்று தேர்ந்தெடுங்கள் ↓" },
+  };
+  const tg = (k) => (GATE_TXT[lang()] || GATE_TXT.en)[k] ?? GATE_TXT.en[k];
+  var gateOn = false, gatePending = "choose";
+  function gateOk() { return verifiedFor(mobile10()); }
+  const gate = document.createElement("div");
+  gate.className = "career-gate";
+  chooser.before(gate);
+  function lockMobile(on) {
+    const m = el("mobile");
+    if (!m) return;
+    m.readOnly = !!on;
+    m.classList.toggle("career-mobile-locked", !!on);
+    m.title = on ? tg("done") : "";
+  }
+  function renderGate() {
+    if (!gateOn) return;
+    const ok = gateOk();
+    lockMobile(ok);
+    gate.classList.toggle("career-gate-ok", ok);
+    if (ok) {
+      gate.innerHTML = `<p class="career-gate-done">✓ ${esc(tg("done"))}: <b>${esc(prettyNum(mobile10()))}</b>
+        <button type="button" class="career-link-btn career-gate-change">${esc(tg("change"))}</button></p>`;
+      gate.querySelector(".career-gate-change").addEventListener("click", gateChange);
+      return;
+    }
+    const cur = gate.querySelector(".career-gate-mobile");
+    const typed = cur ? cur.value : (mobile10() || "");
+    gate.innerHTML = `<div class="career-gate-head"><span class="career-gate-step">1</span><div><strong>${esc(tg("title"))}</strong><p>${esc(tg("intro"))}</p></div></div>
+      <label class="career-gate-label">${esc(tg("label"))}
+        <input class="career-wiz-field career-gate-mobile" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="${esc(tg("ph"))}" value="${esc(typed)}"></label>
+      <div class="career-gate-otp"></div>
+      <p class="career-wiz-small career-gate-nowa">${tg("noWa")}</p>`;
+    const inp = gate.querySelector(".career-gate-mobile");
+    inp.addEventListener("input", () => {
+      const d = inp.value.replace(/\D/g, "").slice(0, 10);
+      if (inp.value !== d) inp.value = d;
+      const m = el("mobile");
+      if (m && m.value !== d) { m.value = d; m.dispatchEvent(new Event("input", { bubbles: true })); m.dispatchEvent(new Event("change", { bubbles: true })); }
+      otpWidget(gate.querySelector(".career-gate-otp"), { gate: true });
+    });
+    otpWidget(gate.querySelector(".career-gate-otp"), { gate: true });
+  }
+  function gateVerified() {
+    if (!gateOk()) return;
+    const want = gatePending && gatePending !== "gate" ? gatePending : "choose";
+    setMode(want);
+    (want === "choose" ? chooser : gate).scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function gateChange() {
+    otpReset(); lockMobile(false);
+    gatePending = "choose";
+    setMode("gate");
+    renderInlineOtp();
+    setTimeout(() => gate.querySelector(".career-gate-mobile")?.focus(), 50);
+  }
+  gateOn = true;
+  setMode(["cv", "full", "choose"].find((m) => form.classList.contains("career-mode-is-" + m)) || "choose");
   el("mobile")?.addEventListener("input", () => {
     const m = mobile10();
     if (otp.mobile && otp.mobile !== m) { otp.verified = false; otp.token = ""; otp.challengeId = ""; }
@@ -1393,6 +1469,7 @@
     if (typeof renderCameraTexts === "function") renderCameraTexts();
     renderHowto();
     renderInlineOtp();
+    if (typeof renderGate === "function") renderGate();
     renderDraftBanner();
     if (form.classList.contains("career-mode-is-cv") && path.length && path[pos] !== "__done") {
       // Re-draw the current question in the new language, keeping what was typed / chosen.

@@ -1932,3 +1932,21 @@ html.career-scan-open,html.career-scan-open body{overflow:hidden}
   .career-upload-card{padding:16px}
   .career-file-name{white-space:normal}
 }
+/* v2.6.16 (20-12-2026) Careers: Step 1 = compulsory WhatsApp OTP check of the mobile number */
+.career-application-form.career-mode-is-gate>.career-form-section,.career-application-form.career-mode-is-gate>.career-submit-bar,.career-application-form.career-mode-is-gate>.career-form-status{display:none!important}
+.career-gate{margin:0 0 18px;padding:22px;border-radius:22px;background:linear-gradient(135deg,#fff5fa,#ffe9f3);border:2px solid var(--rose);box-shadow:0 14px 40px rgba(104,18,61,.12);display:grid;gap:12px}
+.career-gate-head{display:flex;gap:14px;align-items:flex-start}
+.career-gate-head strong{display:block;font-size:1.2rem;color:var(--plum)}
+.career-gate-head p{margin:4px 0 0;color:var(--muted)}
+.career-gate-step{flex:0 0 auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--magenta);color:#fff;font-weight:800;font-size:1.1rem}
+.career-gate-label{display:grid;gap:6px;font-weight:700;color:var(--plum);max-width:360px}
+.career-gate-mobile{letter-spacing:.08em}
+.career-gate-otp{display:grid;gap:8px}
+.career-gate-otp:empty{display:none}
+.career-gate-nowa{margin:0}
+.career-gate-nowa a{color:var(--magenta);font-weight:700}
+.career-gate.career-gate-ok{padding:12px 18px;border:1px solid #bfe5cb;background:#f1fbf4;box-shadow:none}
+.career-gate-done{margin:0;color:#137a3a;font-weight:700;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.career-gate-done b{color:var(--ink)}
+.career-application-form .career-mobile-locked{background:#f1fbf4!important;border-color:#8fd3a5!important;color:#0d5c2b;cursor:not-allowed}
+@media(max-width:640px){.career-gate{padding:18px}.career-gate-label{max-width:none}}
