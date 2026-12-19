@@ -1954,3 +1954,13 @@ html.career-scan-open,html.career-scan-open body{overflow:hidden}
 .career-gate.career-gate-ok{gap:10px}
 .career-gate-proceed{cursor:pointer}
 @media(max-width:640px){.career-gate-proceed{width:100%;text-align:center}}
+/* v2.6.19 (20-12-2026) Careers: "Fill the form myself" step by step */
+.career-application-form.career-mode-is-full>.career-form-section.career-step-hidden{display:none}
+.career-application-form.career-mode-is-full:not(.career-steps-open)>.career-submit-bar{display:none}
+.career-step-next{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin-top:20px;padding-top:16px;border-top:1px dashed var(--line)}
+.career-step-next[hidden]{display:none}
+.career-step-msg{margin:0;text-align:right}
+.career-step-msg:empty{display:none}
+.career-step-btn{cursor:pointer;min-width:160px}
+.career-step-done .career-form-title>span{background:#137a3a!important;color:#fff!important}
+@media(max-width:640px){.career-step-btn{width:100%}.career-step-next{align-items:stretch}.career-step-msg{text-align:left}}

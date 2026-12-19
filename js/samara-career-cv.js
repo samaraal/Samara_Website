@@ -1,4 +1,6 @@
-/* Samara Website v2.6.18 (20-12-2026) — "Proceed with your Application" button under the verified-mobile bar.
+/* Samara Website v2.6.19 (20-12-2026) — "Fill the form myself" is now step by step: only the current part is open;
+   "Next →" checks that part's required fields and opens the next one; Submit appears after the last part.
+   v2.6.18 (20-12-2026) — "Proceed with your Application" button under the verified-mobile bar.
    v2.6.17 (20-12-2026) — fix: the OTP code box was wiped every second during the 30-s resend countdown.
    v2.6.16 (20-12-2026) — mobile OTP is now the COMPULSORY first step: the application (Quick apply / full form)
    opens only after the mobile number is verified on WhatsApp; the verified number is locked in the form ("Change number"
@@ -545,6 +547,7 @@
     form.classList.remove("career-mode-is-gate", "career-mode-is-choose", "career-mode-is-cv", "career-mode-is-full");
     form.classList.add("career-mode-is-" + mode);
     if (gateOn) renderGate();
+    if (stepsOn && mode === "full") stepsEnter();
     if (mode === "full") form.querySelectorAll(".reveal").forEach((n) => n.classList.add("visible"));
     if (typeof scheduleSave === "function") scheduleSave();
   }
@@ -948,6 +951,7 @@
       otpReset();
       renderInlineOtp();
       if (gateOn) { lockMobile(false); renderGate(); }
+      if (stepsOn) { fullStep = 0; renderSteps(); }
     }, 0);
   });
 
@@ -1117,6 +1121,53 @@
   }
   gateOn = true;
   setMode(["cv", "full", "choose"].find((m) => form.classList.contains("career-mode-is-" + m)) || "choose");
+
+  /* ---------- 4b-iii. v2.6.19: "Fill the form myself" step by step — one part (section) at a time ---------- */
+  const STEP_TXT = {
+    en: { next: "Next →", fill: "Please fill all the required (*) details in this part to go to the next part." },
+    ta: { next: "அடுத்து →", fill: "அடுத்த பகுதிக்குச் செல்ல, இந்தப் பகுதியில் உள்ள கட்டாய (*) விவரங்களை நிரப்புங்கள்." },
+  };
+  const ts = (k) => (STEP_TXT[lang()] || STEP_TXT.en)[k] ?? STEP_TXT.en[k];
+  var stepsOn = false, fullStep = 0;
+  const sections = [...form.querySelectorAll(":scope > .career-form-section")];
+  function sectionFields(sec) { return [...sec.querySelectorAll("input,select,textarea")].filter((f) => f.name && f.willValidate && visible(f)); }
+  function sectionOk(sec, report) {
+    for (const f of sectionFields(sec)) {
+      if (!f.checkValidity()) { if (report) { f.focus(); f.reportValidity(); } return false; }
+    }
+    if (sec === sections[0] && typeof validateCareerIdentity === "function" && !validateCareerIdentity(form, !!report)) return false;
+    return true;
+  }
+  function renderSteps() {
+    if (!stepsOn) return;
+    const last = sections.length - 1;
+    sections.forEach((sec, i) => {
+      sec.classList.toggle("career-step-hidden", i > fullStep);
+      sec.classList.toggle("career-step-done", i < fullStep);
+      if (i === last) return;
+      let bar = sec.querySelector(":scope > .career-step-next");
+      if (!bar) { bar = document.createElement("div"); bar.className = "career-step-next"; sec.appendChild(bar); }
+      bar.hidden = i < fullStep;
+      bar.innerHTML = `<p class="career-wiz-error career-step-msg" aria-live="assertive"></p>
+        <button type="button" class="btn btn-primary career-step-btn">${esc(ts("next"))}</button>`;
+      bar.querySelector(".career-step-btn").addEventListener("click", () => stepNext(i));
+    });
+    form.classList.toggle("career-steps-open", fullStep >= last);
+  }
+  function stepNext(i) {
+    const sec = sections[i], msg = sec.querySelector(".career-step-msg");
+    if (!sectionOk(sec, true)) { if (msg) msg.textContent = ts("fill"); return; }
+    if (msg) msg.textContent = "";
+    fullStep = Math.max(fullStep, i + 1);
+    renderSteps();
+    if (typeof scheduleSave === "function") scheduleSave();
+    sections[i + 1]?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  // Parts already complete (e.g. filled from the CV, or a resumed draft) open by themselves, up to the first unfinished one.
+  function autoStep() { let k = 0; while (k < sections.length - 1 && sectionOk(sections[k], false)) k++; return k; }
+  function stepsEnter() { fullStep = Math.max(fullStep, autoStep()); renderSteps(); }
+  stepsOn = sections.length > 1;
+  if (stepsOn && form.classList.contains("career-mode-is-full")) stepsEnter();
   el("mobile")?.addEventListener("input", () => {
     const m = mobile10();
     if (otp.mobile && otp.mobile !== m) { otp.verified = false; otp.token = ""; otp.challengeId = ""; }
@@ -1181,6 +1232,7 @@
       v: 1, savedAt: Date.now(), lang: lang(), values, languages: languages(), mode,
       wizard: { path, pos, answeredSame, answeredLangs, permanentFromCv, found },
       otp: { mobile: otp.mobile, challengeId: otp.challengeId, token: otp.token, verified: otp.verified, skipped: otp.skipped, sentAt: otp.sentAt },
+      fullStep,
     };
   }
   function meaningful(d) {
@@ -1260,6 +1312,7 @@
     });
     Object.assign(otp, d.otp || {}, { busy: "", errKey: "" });
     if (otp.mobile && otp.mobile !== mobile10()) { otp.verified = false; otp.token = ""; otp.challengeId = ""; }
+    fullStep = d.fullStep || 0;
     const w = d.wizard || {};
     path = w.path || []; pos = typeof w.pos === "number" ? w.pos : -1;
     answeredSame = !!w.answeredSame; answeredLangs = !!w.answeredLangs; permanentFromCv = !!w.permanentFromCv; found = w.found || [];
@@ -1492,6 +1545,7 @@
     renderHowto();
     renderInlineOtp();
     if (typeof renderGate === "function") renderGate();
+    if (typeof renderSteps === "function") renderSteps();
     renderDraftBanner();
     if (form.classList.contains("career-mode-is-cv") && path.length && path[pos] !== "__done") {
       // Re-draw the current question in the new language, keeping what was typed / chosen.
