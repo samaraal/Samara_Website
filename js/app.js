@@ -410,19 +410,7 @@ document.querySelectorAll('a[href*="family.samaraassistedliving.com"]').forEach(
   link.setAttribute("rel", [...rel].join(" "));
 });
 
-// On phones, Staff Login remains visible even when the main navigation is collapsed.
-(() => {
-  const headerInner = document.querySelector(".header .header-inner");
-  const menuButton = headerInner?.querySelector(".menu-button");
-  if (!headerInner || !menuButton || headerInner.querySelector(".mobile-staff-login")) return;
-
-  const staff = document.createElement("a");
-  staff.className = "mobile-staff-login";
-  staff.href = SAMARA_ERP_URL;
-  staff.textContent = "Staff Login";
-  staff.setAttribute("aria-label", "Open Samara Care ERP Staff Login");
-  headerInner.insertBefore(staff, menuButton);
-})();
+// v2.6.22 (26-12-2026): Staff Login is only in the page footer now (removed from the top menu and the phone header).
 
 // Close the mobile menu after tapping outside it.
 document.addEventListener("click", event => {
