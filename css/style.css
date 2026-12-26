@@ -1972,3 +1972,17 @@ html.career-scan-open,html.career-scan-open body{overflow:hidden}
 /* v2.6.21 (20-12-2026) fix: the "Continue your application?" box stayed on screen after Continue / Start fresh —
    its display:grid overrode the hidden attribute. Anything marked hidden in the careers form is now really hidden. */
 .career-draft-banner[hidden],.career-application-form [hidden]{display:none!important}
+
+/* v2.6.23 (26-12-2026): the English computer menu always fits — one line on wide screens, two tidy lines on laptops
+   (Family Portal and Admission Enquiry were cut off at the right edge). Phone menu and Tamil menu are unchanged. */
+@media(min-width:981px){
+  html:not([lang="ta"]) .header-inner{width:min(1640px,calc(100% - 48px));gap:28px}
+  html:not([lang="ta"]) .brand{flex-shrink:0}
+  html:not([lang="ta"]) .nav{flex:1 1 0;min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:10px 20px}
+  html:not([lang="ta"]) .nav a{white-space:nowrap}
+}
+@media(min-width:981px) and (max-width:1180px){
+  html:not([lang="ta"]) .brand{flex-basis:230px !important}
+  html:not([lang="ta"]) .brand img{width:230px !important;max-width:230px !important}
+  html:not([lang="ta"]) .nav{gap:8px 15px}
+}
